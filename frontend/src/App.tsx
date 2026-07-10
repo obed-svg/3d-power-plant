@@ -3,7 +3,7 @@ import { Canvas } from "@react-three/fiber";
 import { useEffect, useMemo } from "react";
 
 import { AuthRequiredError } from "./api/client";
-import { useFarms, useLayout } from "./api/queries";
+import { useFarms, useLayout, useLive } from "./api/queries";
 import { ControlsSwitcher } from "./scene/ControlsSwitcher";
 import { Ground } from "./scene/Ground";
 import { FarmScene } from "./scene/FarmScene";
@@ -45,6 +45,8 @@ export default function App() {
 
   const layoutQuery = useLayout(activeFarm);
   const layout = layoutQuery.data;
+  const liveQuery = useLive(activeFarm, farmsQuery.data?.poll_seconds);
+  const live = liveQuery.data;
 
   const bounds = useMemo(
     () =>
@@ -105,7 +107,7 @@ export default function App() {
           shadow-camera-bottom={-120}
         />
         <Ground />
-        {layout && <FarmScene layout={layout} />}
+        {layout && <FarmScene layout={layout} live={live} />}
         <ControlsSwitcher bounds={bounds} />
       </Canvas>
     </div>

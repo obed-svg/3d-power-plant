@@ -3,45 +3,71 @@ import { COLORS } from "./constants";
 interface ClusterProps {
   x: number;
   z: number;
+  /** Disponibilidad por sección del /live/ (F4): sin datos → equipo gris. */
+  availability?: {
+    shelter: boolean;
+    relay: boolean;
+    meter: boolean;
+    weather: boolean;
+  };
 }
+
+const NONE = { shelter: false, relay: false, meter: false, weather: false };
 
 /**
  * Clúster de equipos fijos: shelter, reconectador, medidor frontera y
  * estación meteorológica. Posición convencional (esquina de la cabecera),
  * NO a escala — es representación, igual que el resto de la escena.
  */
-export function FixedEquipmentCluster({ x, z }: ClusterProps) {
+export function FixedEquipmentCluster({ x, z, availability = NONE }: ClusterProps) {
   return (
     <group position={[x, 0, z]}>
-      <Shelter position={[0, 0, 0]} />
-      <RelayPole position={[6, 0, 1]} />
-      <MeterCabinet position={[4, 0, -2.5]} />
-      <WeatherMast position={[8.5, 0, -1.5]} />
+      <Shelter position={[0, 0, 0]} available={availability.shelter} />
+      <RelayPole position={[6, 0, 1]} available={availability.relay} />
+      <MeterCabinet position={[4, 0, -2.5]} available={availability.meter} />
+      <WeatherMast position={[8.5, 0, -1.5]} available={availability.weather} />
     </group>
   );
 }
 
-type Pos = { position: [number, number, number] };
+interface EquipmentProps {
+  position: [number, number, number];
+  available?: boolean;
+}
+
+function StatusPuck({ y, available }: { y: number; available: boolean }) {
+  const color = available ? COLORS.statusOnline : COLORS.statusOffline;
+  return (
+    <mesh position={[0, y, 0]}>
+      <sphereGeometry args={[0.14, 12, 12]} />
+      <meshStandardMaterial color={color} emissive={color} emissiveIntensity={0.6} />
+    </mesh>
+  );
+}
 
 /** Shelter: contenedor con puerta. */
-export function Shelter({ position }: Pos) {
+export function Shelter({ position, available = false }: EquipmentProps) {
   return (
     <group position={position}>
       <mesh position={[0, 1.3, 0]} castShadow>
         <boxGeometry args={[6, 2.6, 3]} />
-        <meshStandardMaterial color={COLORS.shelter} roughness={0.6} metalness={0.2} />
+        <meshStandardMaterial
+          color={available ? COLORS.shelter : COLORS.panelOffline}
+          roughness={0.6}
+          metalness={0.2}
+        />
       </mesh>
-      {/* Puerta */}
       <mesh position={[3.01, 1.05, 0]}>
         <boxGeometry args={[0.04, 1.9, 1]} />
         <meshStandardMaterial color="#6b7280" roughness={0.7} />
       </mesh>
+      <StatusPuck y={2.95} available={available} />
     </group>
   );
 }
 
 /** Reconectador: poste con equipo en altura. */
-export function RelayPole({ position }: Pos) {
+export function RelayPole({ position, available = false }: EquipmentProps) {
   return (
     <group position={position}>
       <mesh position={[0, 2.5, 0]} castShadow>
@@ -50,14 +76,19 @@ export function RelayPole({ position }: Pos) {
       </mesh>
       <mesh position={[0, 4.2, 0]} castShadow>
         <boxGeometry args={[1.2, 0.8, 0.8]} />
-        <meshStandardMaterial color={COLORS.relay} roughness={0.5} metalness={0.3} />
+        <meshStandardMaterial
+          color={available ? COLORS.relay : COLORS.panelOffline}
+          roughness={0.5}
+          metalness={0.3}
+        />
       </mesh>
+      <StatusPuck y={4.85} available={available} />
     </group>
   );
 }
 
 /** Medidor frontera: gabinete sobre pedestal. */
-export function MeterCabinet({ position }: Pos) {
+export function MeterCabinet({ position, available = false }: EquipmentProps) {
   return (
     <group position={position}>
       <mesh position={[0, 0.45, 0]} castShadow>
@@ -66,14 +97,19 @@ export function MeterCabinet({ position }: Pos) {
       </mesh>
       <mesh position={[0, 1.35, 0]} castShadow>
         <boxGeometry args={[0.9, 1.1, 0.6]} />
-        <meshStandardMaterial color={COLORS.meter} roughness={0.5} metalness={0.2} />
+        <meshStandardMaterial
+          color={available ? COLORS.meter : COLORS.panelOffline}
+          roughness={0.5}
+          metalness={0.2}
+        />
       </mesh>
+      <StatusPuck y={2.1} available={available} />
     </group>
   );
 }
 
 /** Estación meteorológica: mástil con brazo y sensores. */
-export function WeatherMast({ position }: Pos) {
+export function WeatherMast({ position, available = false }: EquipmentProps) {
   return (
     <group position={position}>
       <mesh position={[0, 3, 0]} castShadow>
@@ -86,13 +122,16 @@ export function WeatherMast({ position }: Pos) {
       </mesh>
       <mesh position={[1.1, 5.55, 0]} castShadow>
         <sphereGeometry args={[0.14, 12, 12]} />
-        <meshStandardMaterial color={COLORS.weatherMast} roughness={0.4} />
+        <meshStandardMaterial
+          color={available ? COLORS.weatherMast : COLORS.panelOffline}
+          roughness={0.4}
+        />
       </mesh>
-      {/* Panel del piranómetro */}
       <mesh position={[-0.35, 5.3, 0]} rotation={[0, 0, 0.5]} castShadow>
         <boxGeometry args={[0.5, 0.04, 0.4]} />
         <meshStandardMaterial color={COLORS.panelOnline} roughness={0.35} />
       </mesh>
+      <StatusPuck y={6.2} available={available} />
     </group>
   );
 }

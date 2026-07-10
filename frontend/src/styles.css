@@ -70,6 +70,17 @@ body {
   pointer-events: none;
 }
 
+.scene-badge {
+  background: rgba(220, 38, 38, 0.92);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  padding: 0.35rem 0.9rem;
+  border-radius: 999px;
+  white-space: nowrap;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.4);
+}
+
 /* --- overlay del modo vuelo (deja pasar el clic para el pointer lock) --- */
 
 .fly-overlay {

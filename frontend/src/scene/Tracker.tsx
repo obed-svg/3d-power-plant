@@ -1,5 +1,10 @@
+import { useFrame } from "@react-three/fiber";
+import { useRef } from "react";
+import * as THREE from "three";
+
 import type { PanelType } from "../api/types";
 import {
+  ANGLE_SIGN,
   COLORS,
   PANEL_THICKNESS,
   PANEL_WIDTH_1P,
@@ -9,21 +14,48 @@ import {
   TUBE_HEIGHT,
 } from "./constants";
 
+export type TrackerAppearance = "online" | "offline" | "unknown";
+
 interface TrackerMeshProps {
   x: number;
   z: number;
   panelType: PanelType;
-  /** Ángulo de inclinación en radianes sobre el eje largo (F4 lo anima). */
-  tiltRad?: number;
-  /** Apariencia según datos vivos (F4): online normal, offline/sin datos gris. */
-  appearance?: "online" | "offline" | "unknown";
+  /** Ángulo objetivo en grados (actual de la TCU); null = stow plano. */
+  targetAngleDeg?: number | null;
+  /** online → paneles azules; offline/unknown → gris desaturado. */
+  appearance?: TrackerAppearance;
 }
 
+const PUCK_COLOR: Record<TrackerAppearance, string> = {
+  online: COLORS.statusOnline,
+  offline: COLORS.statusStop,
+  unknown: COLORS.statusOffline,
+};
+
 /**
- * Un tracker de eje único: 2 piers + torque tube (a lo largo de Z) + slab de
- * paneles que rota sobre el eje del tubo. 1P = slab angosto; 2P = dos slabs.
+ * Tracker de eje único: 2 piers + torque tube (a lo largo de Z) + slab de
+ * paneles que rota sobre el eje del tubo con animación amortiguada.
  */
-export function TrackerMesh({ x, z, panelType, tiltRad = 0, appearance = "unknown" }: TrackerMeshProps) {
+export function TrackerMesh({
+  x,
+  z,
+  panelType,
+  targetAngleDeg = null,
+  appearance = "unknown",
+}: TrackerMeshProps) {
+  const panelGroup = useRef<THREE.Group>(null);
+  const target =
+    targetAngleDeg === null ? 0 : ANGLE_SIGN * THREE.MathUtils.degToRad(targetAngleDeg);
+
+  useFrame((_, delta) => {
+    const group = panelGroup.current;
+    if (!group) {
+      return;
+    }
+    // Amortiguado: los cambios de ángulo entre polls se ven suaves.
+    group.rotation.z = THREE.MathUtils.damp(group.rotation.z, target, 2.5, delta);
+  });
+
   const panelColor = appearance === "online" ? COLORS.panelOnline : COLORS.panelOffline;
   const width = panelType === "2P" ? PANEL_WIDTH_2P : PANEL_WIDTH_1P;
   const halfPanel = width / 2;
@@ -44,8 +76,18 @@ export function TrackerMesh({ x, z, panelType, tiltRad = 0, appearance = "unknow
         <meshStandardMaterial color={COLORS.tube} roughness={0.5} metalness={0.6} />
       </mesh>
 
+      {/* Indicador de estado en la cabecera del tracker */}
+      <mesh position={[0, TUBE_HEIGHT + 0.45, -TRACKER_LENGTH / 2 + 0.35]}>
+        <sphereGeometry args={[0.16, 12, 12]} />
+        <meshStandardMaterial
+          color={PUCK_COLOR[appearance]}
+          emissive={PUCK_COLOR[appearance]}
+          emissiveIntensity={0.6}
+        />
+      </mesh>
+
       {/* Grupo de paneles: rota sobre el eje del tubo (Z) */}
-      <group position={[0, TUBE_HEIGHT, 0]} rotation={[0, 0, tiltRad]}>
+      <group ref={panelGroup} position={[0, TUBE_HEIGHT, 0]}>
         {panelType === "2P" ? (
           <>
             <mesh position={[-halfPanel / 2 - 0.05, PANEL_THICKNESS, 0]} castShadow>
