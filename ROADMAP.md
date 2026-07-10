@@ -43,6 +43,7 @@ La QA visual de las tareas F no bloquea el loop → anotar en "Revisión visual 
 - [ ] **F6 — HUD**: `FarmTabs`, resumen (viento, TCUs online x/y, última actualización), `SourceChips` (verde / ámbar "obsoleto · hace N min" / rojo), `Legend`, toggles etiquetas y modo cámara; `strings.ts` en español. _Verificación: build + visual pendiente._
 - [ ] **I1 — Prod**: build Vite → `STATICFILES_DIRS=[frontend/dist]`, whitenoise `CompressedStaticFilesStorage` (sin Manifest), `TEMPLATES.DIRS += [dist]`, catch-all `re_path(r"^(?!static/|admin/|api/).*$", login_required(TemplateView))`. _Verificación: `npm run build && collectstatic && DEBUG=0` smoke (login → SPA, `/api/farms/` ok, admin ok)._
 - [ ] **I2 — Docs + E2E**: `README.md` (setup dev/prod, guía del wizard del admin, env), `.env.example`, checklist E2E completo (docs/plan.md § Verificación punto 2) corrido en mock. _Verificación: checklist en verde._
+- [ ] **I3 — QA frontend con agentes**: agregar Playwright MCP (`claude mcp add playwright -- npx -y @playwright/mcp@latest`), levantar backend mock + visor, recorrer con browser: screenshots de la escena (¿renderiza? ¿20 trackers? ¿grises con MOCK_FAIL?), consola sin errores, hover/etiquetas/vuelo; luego `/code-review` multi-agente del branch. Cierra las "revisiones visuales pendientes". _Verificación: reporte de hallazgos + consola limpia._
 
 ## Revisión visual pendiente
 
