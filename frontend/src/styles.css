@@ -26,7 +26,9 @@ body {
   display: block;
 }
 
-.hud-top {
+/* --- barra superior --- */
+
+.hud-topbar {
   position: absolute;
   top: 0;
   left: 0;
@@ -34,28 +36,193 @@ body {
   z-index: 10;
   display: flex;
   align-items: center;
-  gap: 1rem;
-  padding: 0.6rem 1rem;
-  pointer-events: none;
+  gap: 1.2rem;
+  padding: 0.55rem 1rem;
+  background: linear-gradient(rgba(8, 15, 26, 0.85), rgba(8, 15, 26, 0));
 }
 
 .hud-title {
-  font-size: 0.95rem;
+  font-size: 0.85rem;
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: #dbeafe;
+  color: #7dd3fc;
   text-shadow: 0 1px 3px rgba(0, 0, 0, 0.55);
+  white-space: nowrap;
 }
 
-.hud-farm {
-  font-size: 0.9rem;
-  font-weight: 600;
-  color: #f8fafc;
-  background: rgba(15, 23, 42, 0.65);
-  padding: 0.25rem 0.75rem;
-  border-radius: 999px;
+.farm-tabs {
+  display: flex;
+  gap: 0.35rem;
+  flex: 1;
+  justify-content: center;
+  flex-wrap: wrap;
 }
+
+.farm-tab {
+  background: rgba(15, 23, 42, 0.72);
+  border: 1px solid #26374d;
+  color: #cbd5e1;
+  font-size: 0.82rem;
+  font-weight: 600;
+  padding: 0.32rem 0.95rem;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.farm-tab:hover {
+  border-color: #3b82f6;
+  color: #fff;
+}
+
+.farm-tab-active {
+  background: #1d4ed8;
+  border-color: #3b82f6;
+  color: #fff;
+}
+
+.hud-toggles {
+  display: flex;
+  gap: 0.4rem;
+}
+
+.hud-toggle {
+  background: rgba(15, 23, 42, 0.72);
+  border: 1px solid #26374d;
+  color: #cbd5e1;
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 0.3rem 0.7rem;
+  border-radius: 7px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.hud-toggle:hover {
+  border-color: #3b82f6;
+}
+
+.hud-toggle-on {
+  background: #1d4ed8;
+  border-color: #3b82f6;
+  color: #fff;
+}
+
+/* --- cards resumen (columna izquierda) --- */
+
+.hud-cards {
+  position: absolute;
+  top: 3.4rem;
+  left: 1rem;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  pointer-events: none;
+}
+
+.hud-card {
+  background: rgba(13, 23, 38, 0.85);
+  border: 1px solid #26374d;
+  border-radius: 9px;
+  padding: 0.45rem 0.8rem;
+  min-width: 9.5rem;
+}
+
+.hud-card-label {
+  display: block;
+  font-size: 0.62rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #64748b;
+}
+
+.hud-card-value {
+  font-size: 1.05rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: #f1f5f9;
+}
+
+.hud-card-unit {
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: #94a3b8;
+}
+
+/* --- chips de disponibilidad (abajo, centro) --- */
+
+.hud-chips {
+  position: absolute;
+  bottom: 0.75rem;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 10;
+  display: flex;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.hud-chip {
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 0.22rem 0.65rem;
+  border-radius: 999px;
+  color: #fff;
+  white-space: nowrap;
+}
+
+.hud-chip-ok { background: rgba(22, 163, 74, 0.92); }
+.hud-chip-stale { background: rgba(217, 119, 6, 0.92); }
+.hud-chip-down { background: rgba(220, 38, 38, 0.92); }
+
+/* --- leyenda (abajo, izquierda) --- */
+
+.hud-legend {
+  position: absolute;
+  bottom: 0.75rem;
+  left: 1rem;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  gap: 0.22rem;
+  background: rgba(13, 23, 38, 0.85);
+  border: 1px solid #26374d;
+  border-radius: 9px;
+  padding: 0.5rem 0.8rem;
+  font-size: 0.72rem;
+  pointer-events: none;
+}
+
+.hud-legend-title {
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-size: 0.62rem;
+  color: #64748b;
+}
+
+.hud-legend-item {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: #cbd5e1;
+}
+
+.dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+.dot-green { background: #22c55e; }
+.dot-red { background: #ef4444; }
+.dot-gray { background: #9ca3af; }
+.dot-amber { background: #f59e0b; }
 
 .hud-hint {
   position: absolute;

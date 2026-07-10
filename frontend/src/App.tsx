@@ -4,6 +4,7 @@ import { useEffect, useMemo } from "react";
 
 import { AuthRequiredError } from "./api/client";
 import { useFarms, useLayout, useLive } from "./api/queries";
+import { Hud } from "./hud/Hud";
 import { HoverTooltip } from "./hud/Tooltip";
 import { ControlsSwitcher } from "./scene/ControlsSwitcher";
 import { Ground } from "./scene/Ground";
@@ -65,16 +66,7 @@ export default function App() {
 
   return (
     <div className="app">
-      <div className="hud-top">
-        <h1 className="hud-title">Visor 3D — Minigranjas</h1>
-        {layout && <span className="hud-farm">{layout.name}</span>}
-      </div>
-
-      <div className="hud-hint">
-        {controlsMode === "orbit"
-          ? "Arrastra: orbitar · Rueda: zoom · F: modo vuelo · L: etiquetas"
-          : "F: volver a órbita · L: etiquetas"}
-      </div>
+      <Hud farms={farms} live={live} />
 
       <HoverTooltip live={live} />
 
