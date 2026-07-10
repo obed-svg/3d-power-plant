@@ -1,0 +1,7 @@
+[
+  {"id": 10, "dev_name": "Inversor 1", "state": 512, "base_power": 95.0, "efficiency": 98.2, "base_temperature": 44.0},
+  {"id": 11, "dev_name": "Inversor 2", "state": 512, "base_power": 92.0, "efficiency": 98.0, "base_temperature": 45.5},
+  {"id": 12, "dev_name": "Inversor 3", "state": 512, "base_power": 97.0, "efficiency": 98.4, "base_temperature": 43.2},
+  {"id": 13, "dev_name": "Inversor 4", "state": 512, "base_power": 90.0, "efficiency": 97.8, "base_temperature": 46.1},
+  {"id": 14, "dev_name": "Inversor 5", "state": 512, "base_power": 94.0, "efficiency": 98.1, "base_temperature": 44.8}
+]

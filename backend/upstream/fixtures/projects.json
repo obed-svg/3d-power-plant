@@ -1,0 +1,26 @@
+[
+  {
+    "id": 1,
+    "name": "Minigranja La Vaquería",
+    "lon": -73.25,
+    "lat": 9.31,
+    "plant_code": "PLANT-LVQ",
+    "weather_plant_code": "NE-LVQ",
+    "is_minifarm": true,
+    "is_self_consumption": false,
+    "installed_capacity": 999.5,
+    "location": "La Vaquería"
+  },
+  {
+    "id": 2,
+    "name": "Minigranja Demo Sur",
+    "lon": -74.1,
+    "lat": 4.7,
+    "plant_code": "PLANT-DS",
+    "weather_plant_code": "NE-DS",
+    "is_minifarm": true,
+    "is_self_consumption": false,
+    "installed_capacity": 500.0,
+    "location": "Demo Sur"
+  }
+]
