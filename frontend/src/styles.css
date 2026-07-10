@@ -47,3 +47,66 @@ body {
   color: #dbeafe;
   text-shadow: 0 1px 3px rgba(0, 0, 0, 0.55);
 }
+
+.hud-farm {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: #f8fafc;
+  background: rgba(15, 23, 42, 0.65);
+  padding: 0.25rem 0.75rem;
+  border-radius: 999px;
+}
+
+/* --- overlays de estado global --- */
+
+.overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(11, 20, 32, 0.72);
+}
+
+.overlay-transparent {
+  background: transparent;
+  pointer-events: none;
+}
+
+.overlay-card {
+  background: #101c2c;
+  border: 1px solid #26374d;
+  border-radius: 10px;
+  padding: 1.4rem 1.8rem;
+  max-width: 26rem;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.4);
+}
+
+.overlay-card h2 {
+  font-size: 1.05rem;
+  margin-bottom: 0.5rem;
+}
+
+.overlay-card p {
+  font-size: 0.9rem;
+  line-height: 1.45;
+  color: #cbd5e1;
+}
+
+.overlay-card a {
+  color: #7dd3fc;
+}
+
+.overlay-card code {
+  background: #1e293b;
+  padding: 0.1rem 0.35rem;
+  border-radius: 4px;
+  font-size: 0.85em;
+}
+
+.overlay-hint {
+  margin-top: 0.5rem;
+  font-size: 0.8rem;
+  color: #94a3b8;
+}
