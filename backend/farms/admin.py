@@ -1,5 +1,6 @@
 from django.contrib import admin
 
+from .forms import FarmForm
 from .models import Farm, Inverter, Tracker
 
 
@@ -21,6 +22,8 @@ class InverterInline(admin.TabularInline):
 
 @admin.register(Farm)
 class FarmAdmin(admin.ModelAdmin):
+    form = FarmForm
+    readonly_fields = ("upstream_project_name",)
     list_display = (
         "name",
         "slug",
