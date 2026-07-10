@@ -1,0 +1,53 @@
+# ROADMAP — Visor 3D de Minigranjas Solares
+
+Fuente de verdad del progreso del desarrollo por loops.
+Diseño completo: [docs/plan.md](docs/plan.md) · Referencia de la API upstream: [docs/api-monitoring.md](docs/api-monitoring.md)
+
+## Protocolo por iteración (loop)
+
+1. Tomar la **primera tarea sin marcar** del backlog.
+2. Implementarla. Si resulta muy grande, dividirla aquí mismo y completar la primera parte.
+3. Correr su **verificación exacta**. Regla de oro: **ninguna iteración termina con el repo en rojo.**
+4. Verde → marcar `[x]`, commit pequeño `tipo(scope): descripción [Tn]`, registrar en "Registro de iteraciones".
+5. Continuar con la siguiente o programar la próxima iteración; backlog vacío → checklist E2E final (docs/plan.md § Verificación) y fin del loop.
+
+La QA visual de las tareas F no bloquea el loop → anotar en "Revisión visual pendiente" para que el usuario la haga async.
+
+## Decisiones clave (no re-derivar)
+
+- Prefijo real de la API upstream: **`/monitoring/`** (la doc oficial dice `/api/monitoring/` — es un erratum). Vive solo en `backend/upstream/client.py`.
+- Auth upstream: **token estático por env** (header y formato configurables — se desconoce si es `Bearer`, `Token` u otro).
+- **DB solo para configuración de escena**; los datos de la API jamás se persisten (cache solo en RAM: fresh ~20 s + last-good ~1 h → estado "obsoleto").
+- Visor protegido con **login de Django**; SPA servido por Django en prod (same-origin, sin CORS).
+- Front: **React + R3F + drei**, Vite + TS, zustand + react-query. Backend: Django 5, SQLite, `requests`, whitenoise. TZ `America/Bogota`.
+- Claves TCU son **strings exactas** (`"1"`, `"13"`) — jamás `int()`.
+- Grilla: una **fila** = línea de trackers colineales; **posiciones** = slots a lo largo de la fila. `row`/`col` en base 1.
+
+## Backlog
+
+- [x] **T0 — Bootstrap**: `ROADMAP.md` (protocolo + backlog), `.gitignore`, `docs/plan.md`, `docs/api-monitoring.md`. _Verificación: commit limpio._
+- [ ] **B1 — Scaffold Django**: `backend/` con proyecto `config` + apps `farms`/`upstream`/`bff`; `requirements.txt` (Django>=5,<6, requests, whitenoise, python-dotenv, gunicorn); settings por env con dotenv (`DEBUG`, `SECRET_KEY`, `ALLOWED_HOSTS`, vars `MONITORING_*`, `BFF_CACHE_TTL`, `VIEWER_POLL_SECONDS`), `TIME_ZONE="America/Bogota"`, whitenoise, LocMemCache. _Verificación: `manage.py check` + boot de `runserver`._
+- [ ] **B2 — Modelos**: `Farm`/`Tracker`/`Inverter` según docs/plan.md § Modelo de datos (base 1; constraints: unique(farm,row,col), unique(farm,tcu_key) si no vacío, unique(farm,row) inversor, unique upstream ids, checks >=1) + migraciones + inlines básicos en admin. _Verificación: `manage.py test farms`._
+- [ ] **B3 — App upstream completa**: `client.py` (`MONITORING_PREFIX="/monitoring"` en un único lugar con comentario del erratum; `requests.Session`; métodos tipados `list_projects/tcu_status/inverters/weather/relay/quoia_history/shelter/project_detail`; `_get()` desempaqueta envelope `{success,results}` → `UpstreamError(source, detail)`); `auth.py` (`NoAuth`/`StaticTokenAuth` con `MONITORING_AUTH_HEADER` + `MONITORING_AUTH_TEMPLATE`); `datetimes.py` (formato `-05:00`, ventanas hoy-Bogotá y últimos-60-min); `mock.py` (fixtures: proyecto tipo La Vaquería, 20 TCUs "1".."20", 5 inversores; `actual` sigue curva solar de Bogotá ± ruido; 2 TCUs offline; jitter en potencias; `MONITORING_MOCK_FAIL=sección,sección`); `management/commands/check_upstream.py`. _Verificación: `manage.py test upstream` + `manage.py check_upstream --project-id 1` en mock imprime todo OK._
+- [ ] **B4 — Dropdown de proyectos**: `farms/forms.py` `FarmForm`: `upstream_project_id` como `TypedChoiceField` poblado de `list_projects()` (cache 300 s, timeout corto); si upstream falla → conserva campo numérico manual con help text; al guardar cachea `upstream_project_name`. _Verificación: tests (API ok / caída)._
+- [ ] **B5 — Layout backend**: `farms/layout.py` (serialización canónica + sync transaccional con diff crear/actualizar/borrar + validaciones: TCU duplicado, celdas fuera de rango, inversores duplicados, encoger grilla borra huérfanos) + vistas admin `layout-editor/` (template esqueleto con `json_script`), `layout-data/` (GET: layout + tcu_options/inverter_options con degradación `available:false`), `layout-save/` (POST JSON → responde estado canónico) vía `FarmAdmin.get_urls()`. _Verificación: tests sync: crear/mover/borrar, TCU duplicado → 400, encogido de grilla._
+- [ ] **B6 — JS de grilla**: `static/farms/admin/layout_editor.js` (+css), vanilla, un archivo: estado espejo del layout, `render()` de tabla, delegación de eventos; click celda alterna tracker; celda activa: select TCU (claves vivas decoradas online/offline, usadas deshabilitadas, escape a texto libre) + select 1P/2P/por-defecto; cabecera de fila: checkbox inversor + select upstream; inputs filas/posiciones regeneran preservando solapadas (confirm si borra); guardar → POST → re-render canónico. Botón "Configurar layout 3D" en el change form. _Verificación: tests de endpoints + check manual en browser con mock._
+- [ ] **B7 — BFF farms/layout**: `bff/views.py` `GET /api/farms/` (tabs + `poll_seconds`) y `GET /api/farms/<slug>/layout/` (config desde DB, sin upstream), ambos `login_required`. _Verificación: tests de shape JSON + redirect sin sesión._
+- [ ] **B8 — BFF live**: `bff/aggregator.py`: 6 fetchers (tcus/inverters/weather/relay/meter/shelter) con normalizadores; `ThreadPoolExecutor(6)`, timeout `(3.05, 8)`; cache dos niveles por `(project_id, sección)`: fresh `BFF_CACHE_TTL` (20 s) + last-good (1 h) → envelope `{available, stale, fetched_at, data, error}`; vista `GET /api/farms/<slug>/live/`; meter: `today_kwh = último − primero` exponiendo crudos first/last; weather/shelter: últimos 60 min → último punto por variable con unidad. _Verificación: tests: falla parcial → `available:false` sin 500; last-good → `stale:true`; TTL fresco no re-consulta._
+- [ ] **B9 — load_demo**: comando `manage.py load_demo`: crea/actualiza "La Vaquería" (13 filas × 2 posiciones; filas 1–6 solo posición 1, filas 7–13 dobles = 20 trackers; TCUs "1".."20" deliberadamente fuera de orden; 5 inversores en filas 2/5/8/11/13 mapeados a los ids del mock; default 2P con 2 trackers en 1P), idempotente. _Verificación: test del comando + doble corrida sin duplicados._
+- [ ] **F1 — Scaffold front**: `frontend/` Vite + React + TS; deps `three`, `@react-three/fiber`, `@react-three/drei`, `zustand`, `@tanstack/react-query`; `vite.config.ts` con proxy `/api` → :8000 y `base:'/static/'`; `<Canvas>` con Sky, luces, `Ground`. _Verificación: `npm run build` verde._
+- [ ] **F2 — Render layout**: `api/types.ts` + `client.ts` (espejo del BFF); `FarmScene` desde layout: filas en X, posiciones en Z, `Tracker` (2 piers + torque tube + slab 1P/2P), `InverterBox` en cabecera, `FixedEquipmentCluster` esquina (shelter, poste relay, gabinete medidor, mástil clima); constantes en `scene/constants.ts` (incl. `ANGLE_SIGN`). _Verificación: build + visual pendiente (con `load_demo` + mock)._
+- [ ] **F3 — Controles**: `ControlsSwitcher`: OrbitControls default; tecla **F** ↔ vuelo (`PointerLockControls` + hook `useWasd`: WASD/QE, Shift ×3, clamp y∈[1.7, 60] y límites XZ); overlay "Clic para continuar" al perder lock. _Verificación: build + visual pendiente._
+- [ ] **F4 — Live binding**: `useLive` con `refetchInterval` de `poll_seconds`; mapas `tcu_key→dato` / `inverter_id→dato`; ángulo: target en ref + `THREE.MathUtils.damp` en `useFrame`; colores por estado (online normal, offline rojo/desaturado, sección caída gris + badge "Sin datos", stale normal con chip ámbar). _Verificación: build + visual pendiente (`MONITORING_MOCK_FAIL` pinta gris)._
+- [ ] **F5 — Hover + etiquetas**: `onPointerOver/Out` → store + highlight emissive; tooltip div HTML del HUD posicionado por `pointermove` (datos vivos de la entidad); tecla **L** → etiquetas-todas con drei `<Html>` (card: n.º TCU, punto de estado, `actual`°). _Verificación: build + visual pendiente._
+- [ ] **F6 — HUD**: `FarmTabs`, resumen (viento, TCUs online x/y, última actualización), `SourceChips` (verde / ámbar "obsoleto · hace N min" / rojo), `Legend`, toggles etiquetas y modo cámara; `strings.ts` en español. _Verificación: build + visual pendiente._
+- [ ] **I1 — Prod**: build Vite → `STATICFILES_DIRS=[frontend/dist]`, whitenoise `CompressedStaticFilesStorage` (sin Manifest), `TEMPLATES.DIRS += [dist]`, catch-all `re_path(r"^(?!static/|admin/|api/).*$", login_required(TemplateView))`. _Verificación: `npm run build && collectstatic && DEBUG=0` smoke (login → SPA, `/api/farms/` ok, admin ok)._
+- [ ] **I2 — Docs + E2E**: `README.md` (setup dev/prod, guía del wizard del admin, env), `.env.example`, checklist E2E completo (docs/plan.md § Verificación punto 2) corrido en mock. _Verificación: checklist en verde._
+
+## Revisión visual pendiente
+
+(vacío — las tareas F agregan entradas aquí)
+
+## Registro de iteraciones
+
+- 2026-07-10 — T0 completada: bootstrap del repo (ROADMAP, .gitignore, docs).
