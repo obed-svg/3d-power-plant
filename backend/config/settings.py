@@ -13,6 +13,10 @@ import os
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
+# Build del SPA (Vite). Si no existe (repo recién clonado), el backend
+# funciona igual: la ruta / muestra instrucciones y el dev usa Vite :5173.
+FRONTEND_DIST = BASE_DIR.parent / "frontend" / "dist"
+
 load_dotenv(BASE_DIR / ".env")
 
 
@@ -68,7 +72,8 @@ ROOT_URLCONF = "config.urls"
 TEMPLATES = [
     {
         "BACKEND": "django.template.backends.django.DjangoTemplates",
-        "DIRS": [],  # I1 agrega frontend/dist para servir el index del SPA
+        # frontend/dist: el index.html del build se sirve como template.
+        "DIRS": [FRONTEND_DIST] if FRONTEND_DIST.exists() else [],
         "APP_DIRS": True,
         "OPTIONS": {
             "context_processors": [
@@ -127,6 +132,15 @@ USE_TZ = True
 
 STATIC_URL = "static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
+
+# Assets del build de Vite (base '/static/') entran al pipeline de estáticos.
+STATICFILES_DIRS = [FRONTEND_DIST] if FRONTEND_DIST.exists() else []
+
+STORAGES = {
+    "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+    # Compressed SIN Manifest: Vite ya hashea los nombres de archivo.
+    "staticfiles": {"BACKEND": "whitenoise.storage.CompressedStaticFilesStorage"},
+}
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
