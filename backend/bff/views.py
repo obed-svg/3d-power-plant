@@ -13,6 +13,8 @@ from django.shortcuts import get_object_or_404
 from farms.layout import serialize_layout
 from farms.models import Farm
 
+from .aggregator import live_snapshot
+
 
 @login_required
 def farms_list(request):
@@ -35,3 +37,14 @@ def farm_layout(request, slug):
     """Configuración estática de la escena (sin llamadas al upstream)."""
     farm = get_object_or_404(Farm, slug=slug, is_active=True)
     return JsonResponse(serialize_layout(farm))
+
+
+@login_required
+def farm_live(request, slug):
+    """Datos vivos agregados por sección, con envelope de disponibilidad."""
+    farm = get_object_or_404(Farm, slug=slug, is_active=True)
+    mock_fail = None
+    if settings.DEBUG and "mock_fail" in request.GET:
+        # Solo DEBUG + mock: fuerza secciones caídas para probar la UX.
+        mock_fail = [s.strip() for s in request.GET["mock_fail"].split(",") if s.strip()]
+    return JsonResponse(live_snapshot(farm.upstream_project_id, mock_fail=mock_fail))
