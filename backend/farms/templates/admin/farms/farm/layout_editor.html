@@ -1,0 +1,36 @@
+{% extends "admin/base_site.html" %}
+{% load static %}
+
+{% block extrastyle %}
+  {{ block.super }}
+  <link rel="stylesheet" href="{% static 'farms/admin/layout_editor.css' %}">
+{% endblock %}
+
+{% block breadcrumbs %}
+  <div class="breadcrumbs">
+    <a href="{% url 'admin:index' %}">Inicio</a>
+    &rsaquo; <a href="{% url 'admin:app_list' app_label='farms' %}">Farms</a>
+    &rsaquo; <a href="{% url 'admin:farms_farm_changelist' %}">Minigranjas</a>
+    &rsaquo; <a href="{% url 'admin:farms_farm_change' farm.pk %}">{{ farm.name }}</a>
+    &rsaquo; Layout 3D
+  </div>
+{% endblock %}
+
+{% block content %}
+  <h1>Configurar layout 3D — {{ farm.name }}</h1>
+  <p class="help">
+    Click en una celda para poner/quitar tracker. En cada celda activa asigna la
+    clave TCU y el tipo de panel. En la cabecera de cada fila marca si hay
+    inversor y a cuál inversor de la API corresponde.
+  </p>
+
+  <div id="layout-editor"
+       data-data-url="{{ data_url }}"
+       data-save-url="{{ save_url }}">
+    <noscript><p class="errornote">El editor de layout requiere JavaScript.</p></noscript>
+    <p id="layout-editor-loading">Cargando editor…</p>
+  </div>
+
+  {{ layout|json_script:"initial-layout" }}
+  <script src="{% static 'farms/admin/layout_editor.js' %}" defer></script>
+{% endblock %}
