@@ -1,4 +1,133 @@
-/* Estilos del editor de layout (B6 los completa). */
+/* Editor de layout de minigranja (admin). */
+
 #layout-editor {
   margin-top: 1rem;
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.le-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem 1.5rem;
+  align-items: center;
+  margin-bottom: 1rem;
+}
+
+.le-toolbar label {
+  font-weight: 600;
+}
+
+.le-grid-input {
+  width: 4.5rem;
+}
+
+.le-source {
+  display: inline-flex;
+  gap: 0.5rem;
+}
+
+.le-chip {
+  padding: 0.15rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  color: #fff;
+}
+
+.le-chip-ok { background: #16a34a; }
+.le-chip-down { background: #dc2626; }
+
+.le-table {
+  border-collapse: collapse;
+}
+
+.le-table th {
+  padding: 0.3rem 0.5rem;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.le-cell {
+  border: 1px solid var(--border-color, #ccc);
+  padding: 0.35rem;
+  vertical-align: top;
+  min-width: 9.5rem;
+}
+
+.le-cell-empty {
+  text-align: center;
+  background: color-mix(in srgb, var(--body-bg, #fff) 92%, #888);
+}
+
+.le-add {
+  font-size: 1.1rem;
+  padding: 0.1rem 0.9rem;
+  cursor: pointer;
+}
+
+.le-cell-active {
+  background: color-mix(in srgb, var(--body-bg, #fff) 85%, #2563eb);
+}
+
+.le-cell-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 0.3rem;
+}
+
+.le-tag {
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.le-remove {
+  border: none;
+  background: transparent;
+  color: #dc2626;
+  cursor: pointer;
+  font-size: 0.9rem;
+}
+
+.le-field {
+  display: block;
+  font-size: 0.8rem;
+  margin: 0.2rem 0;
+}
+
+.le-field select,
+.le-field input {
+  max-width: 100%;
+}
+
+.le-inv-cell {
+  min-width: 12rem;
+}
+
+.le-inverter-manual {
+  width: 6rem;
+}
+
+.le-footer {
+  margin-top: 1rem;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.le-save {
+  padding: 0.5rem 1.2rem;
+}
+
+.le-status-ok { color: #16a34a; font-weight: 600; }
+.le-status-warn { color: #d97706; font-weight: 600; }
+.le-status-error { color: #dc2626; font-weight: 600; }
+.le-status-info { color: inherit; }
+
+.le-errors {
+  margin: 0;
+  color: #dc2626;
 }
