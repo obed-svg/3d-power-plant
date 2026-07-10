@@ -57,6 +57,57 @@ body {
   border-radius: 999px;
 }
 
+.hud-hint {
+  position: absolute;
+  bottom: 0.75rem;
+  right: 1rem;
+  z-index: 10;
+  font-size: 0.75rem;
+  color: #e2e8f0;
+  background: rgba(15, 23, 42, 0.6);
+  padding: 0.3rem 0.7rem;
+  border-radius: 999px;
+  pointer-events: none;
+}
+
+/* --- overlay del modo vuelo (deja pasar el clic para el pointer lock) --- */
+
+.fly-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 15;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  background: rgba(11, 20, 32, 0.35);
+}
+
+.fly-card {
+  text-align: center;
+  background: rgba(16, 28, 44, 0.92);
+  border: 1px solid #26374d;
+  border-radius: 10px;
+  padding: 1.1rem 1.6rem;
+}
+
+.fly-card strong {
+  display: block;
+  font-size: 1rem;
+  margin-bottom: 0.3rem;
+}
+
+.fly-card p {
+  font-size: 0.9rem;
+  color: #cbd5e1;
+}
+
+.fly-keys {
+  margin-top: 0.4rem;
+  font-size: 0.75rem !important;
+  color: #94a3b8 !important;
+}
+
 /* --- overlays de estado global --- */
 
 .overlay {

@@ -1,12 +1,14 @@
-import { OrbitControls, Sky } from "@react-three/drei";
+import { Sky } from "@react-three/drei";
 import { Canvas } from "@react-three/fiber";
-import { useEffect } from "react";
+import { useEffect, useMemo } from "react";
 
 import { AuthRequiredError } from "./api/client";
 import { useFarms, useLayout } from "./api/queries";
+import { ControlsSwitcher } from "./scene/ControlsSwitcher";
 import { Ground } from "./scene/Ground";
 import { FarmScene } from "./scene/FarmScene";
 import { COLORS } from "./scene/constants";
+import { arrayExtents } from "./scene/layoutMath";
 import { useUiStore } from "./state/uiStore";
 
 /**
@@ -16,6 +18,9 @@ import { useUiStore } from "./state/uiStore";
 export default function App() {
   const activeFarm = useUiStore((state) => state.activeFarm);
   const setActiveFarm = useUiStore((state) => state.setActiveFarm);
+  const controlsMode = useUiStore((state) => state.controlsMode);
+  const flyLocked = useUiStore((state) => state.flyLocked);
+  const toggleControlsMode = useUiStore((state) => state.toggleControlsMode);
 
   const farmsQuery = useFarms();
   const farms = farmsQuery.data?.farms ?? [];
@@ -27,8 +32,27 @@ export default function App() {
     }
   }, [activeFarm, farms, setActiveFarm]);
 
+  // Tecla F: alterna órbita ↔ vuelo.
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.code === "KeyF" && !event.repeat) {
+        toggleControlsMode();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [toggleControlsMode]);
+
   const layoutQuery = useLayout(activeFarm);
   const layout = layoutQuery.data;
+
+  const bounds = useMemo(
+    () =>
+      layout
+        ? arrayExtents(layout.grid.rows, layout.grid.cols)
+        : { halfX: 60, halfZ: 60 },
+    [layout],
+  );
 
   return (
     <div className="app">
@@ -36,6 +60,24 @@ export default function App() {
         <h1 className="hud-title">Visor 3D — Minigranjas</h1>
         {layout && <span className="hud-farm">{layout.name}</span>}
       </div>
+
+      <div className="hud-hint">
+        {controlsMode === "orbit"
+          ? "Arrastra: orbitar · Rueda: zoom · F: modo vuelo"
+          : "F: volver a órbita"}
+      </div>
+
+      {controlsMode === "fly" && !flyLocked && (
+        <div className="fly-overlay">
+          <div className="fly-card">
+            <strong>Modo vuelo</strong>
+            <p>Haz clic para tomar el control</p>
+            <p className="fly-keys">
+              WASD moverse · Q/E bajar/subir · Shift rápido · Esc soltar · F órbita
+            </p>
+          </div>
+        </div>
+      )}
 
       <Overlay
         farmsError={farmsQuery.error}
@@ -64,7 +106,7 @@ export default function App() {
         />
         <Ground />
         {layout && <FarmScene layout={layout} />}
-        <OrbitControls makeDefault maxPolarAngle={Math.PI / 2.05} maxDistance={350} />
+        <ControlsSwitcher bounds={bounds} />
       </Canvas>
     </div>
   );
