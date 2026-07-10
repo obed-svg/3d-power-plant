@@ -2,9 +2,11 @@ import { Html } from "@react-three/drei";
 import { useMemo } from "react";
 
 import type { FarmLayout, InverterItem, LiveResponse, TcuItem } from "../api/types";
+import { useUiStore } from "../state/uiStore";
 import { FixedEquipmentCluster } from "./FixedEquipment";
 import { InverterBox } from "./InverterBox";
 import { TrackerMesh, type TrackerAppearance } from "./Tracker";
+import { TrackerLabels } from "./TrackerLabels";
 import { filaX, fixedEquipmentOrigin, headZ, posZ } from "./layoutMath";
 
 interface FarmSceneProps {
@@ -16,6 +18,7 @@ interface FarmSceneProps {
 export function FarmScene({ layout, live }: FarmSceneProps) {
   const { rows, cols } = layout.grid;
   const fixedOrigin = fixedEquipmentOrigin(rows, cols);
+  const labelsAll = useUiStore((state) => state.labelsAll);
 
   const tcusSection = live?.sections.tcus;
   const tcusAvailable = tcusSection?.available ?? false;
@@ -52,6 +55,9 @@ export function FarmScene({ layout, live }: FarmSceneProps) {
             key={`${tracker.row}-${tracker.col}`}
             x={filaX(tracker.row, rows)}
             z={posZ(tracker.col, cols)}
+            row={tracker.row}
+            col={tracker.col}
+            tcuKey={tracker.tcu_key}
             panelType={tracker.panel_type ?? layout.default_panel_type}
             targetAngleDeg={item?.actual ?? null}
             appearance={appearance}
@@ -69,12 +75,20 @@ export function FarmScene({ layout, live }: FarmSceneProps) {
             key={`inv-${inverter.row}`}
             x={filaX(inverter.row, rows)}
             z={headZ(cols)}
+            row={inverter.row}
+            upstreamId={inverter.upstream_inverter_id}
+            name={inverter.name}
             appearance={item ? "online" : "unknown"}
           />
         );
       })}
 
       <FixedEquipmentCluster x={fixedOrigin.x} z={fixedOrigin.z} availability={availability} />
+
+      {/* Etiquetas-todas (tecla L): cards sobre cada tracker */}
+      {labelsAll && (
+        <TrackerLabels layout={layout} tcuItems={tcuItems} tcusAvailable={tcusAvailable} />
+      )}
 
       {/* Aviso flotante cuando la sección de TCUs está caída */}
       {live && !tcusAvailable && (

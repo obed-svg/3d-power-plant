@@ -3,6 +3,8 @@ import { useRef } from "react";
 import * as THREE from "three";
 
 import type { PanelType } from "../api/types";
+import { hoverHandlers } from "../hooks/useHover";
+import { useUiStore } from "../state/uiStore";
 import {
   ANGLE_SIGN,
   COLORS,
@@ -19,6 +21,9 @@ export type TrackerAppearance = "online" | "offline" | "unknown";
 interface TrackerMeshProps {
   x: number;
   z: number;
+  row: number;
+  col: number;
+  tcuKey: string;
   panelType: PanelType;
   /** Ángulo objetivo en grados (actual de la TCU); null = stow plano. */
   targetAngleDeg?: number | null;
@@ -39,6 +44,9 @@ const PUCK_COLOR: Record<TrackerAppearance, string> = {
 export function TrackerMesh({
   x,
   z,
+  row,
+  col,
+  tcuKey,
   panelType,
   targetAngleDeg = null,
   appearance = "unknown",
@@ -46,6 +54,13 @@ export function TrackerMesh({
   const panelGroup = useRef<THREE.Group>(null);
   const target =
     targetAngleDeg === null ? 0 : ANGLE_SIGN * THREE.MathUtils.degToRad(targetAngleDeg);
+
+  const isHovered = useUiStore(
+    (state) =>
+      state.hovered?.kind === "tracker" &&
+      state.hovered.row === row &&
+      state.hovered.col === col,
+  );
 
   useFrame((_, delta) => {
     const group = panelGroup.current;
@@ -57,11 +72,13 @@ export function TrackerMesh({
   });
 
   const panelColor = appearance === "online" ? COLORS.panelOnline : COLORS.panelOffline;
+  const emissive = isHovered ? "#38bdf8" : "#000000";
+  const emissiveIntensity = isHovered ? 0.35 : 0;
   const width = panelType === "2P" ? PANEL_WIDTH_2P : PANEL_WIDTH_1P;
   const halfPanel = width / 2;
 
   return (
-    <group position={[x, 0, z]}>
+    <group position={[x, 0, z]} {...hoverHandlers({ kind: "tracker", tcuKey, row, col })}>
       {/* Piers (2 apoyos) */}
       {[-TRACKER_LENGTH / 4, TRACKER_LENGTH / 4].map((pz) => (
         <mesh key={pz} position={[0, TUBE_HEIGHT / 2, pz]} castShadow>
@@ -92,17 +109,17 @@ export function TrackerMesh({
           <>
             <mesh position={[-halfPanel / 2 - 0.05, PANEL_THICKNESS, 0]} castShadow>
               <boxGeometry args={[halfPanel - 0.1, PANEL_THICKNESS, TRACKER_LENGTH]} />
-              <meshStandardMaterial color={panelColor} roughness={0.35} metalness={0.25} />
+              <meshStandardMaterial color={panelColor} roughness={0.35} metalness={0.25} emissive={emissive} emissiveIntensity={emissiveIntensity} />
             </mesh>
             <mesh position={[halfPanel / 2 + 0.05, PANEL_THICKNESS, 0]} castShadow>
               <boxGeometry args={[halfPanel - 0.1, PANEL_THICKNESS, TRACKER_LENGTH]} />
-              <meshStandardMaterial color={panelColor} roughness={0.35} metalness={0.25} />
+              <meshStandardMaterial color={panelColor} roughness={0.35} metalness={0.25} emissive={emissive} emissiveIntensity={emissiveIntensity} />
             </mesh>
           </>
         ) : (
           <mesh position={[0, PANEL_THICKNESS, 0]} castShadow>
             <boxGeometry args={[width, PANEL_THICKNESS, TRACKER_LENGTH]} />
-            <meshStandardMaterial color={panelColor} roughness={0.35} metalness={0.25} />
+            <meshStandardMaterial color={panelColor} roughness={0.35} metalness={0.25} emissive={emissive} emissiveIntensity={emissiveIntensity} />
           </mesh>
         )}
       </group>

@@ -1,3 +1,5 @@
+import { hoverHandlers } from "../hooks/useHover";
+import { useUiStore } from "../state/uiStore";
 import { COLORS } from "./constants";
 
 interface ClusterProps {
@@ -47,14 +49,17 @@ function StatusPuck({ y, available }: { y: number; available: boolean }) {
 
 /** Shelter: contenedor con puerta. */
 export function Shelter({ position, available = false }: EquipmentProps) {
+  const isHovered = useUiStore((state) => state.hovered?.kind === "shelter");
   return (
-    <group position={position}>
+    <group position={position} {...hoverHandlers({ kind: "shelter" })}>
       <mesh position={[0, 1.3, 0]} castShadow>
         <boxGeometry args={[6, 2.6, 3]} />
         <meshStandardMaterial
           color={available ? COLORS.shelter : COLORS.panelOffline}
           roughness={0.6}
           metalness={0.2}
+          emissive={isHovered ? "#38bdf8" : "#000000"}
+          emissiveIntensity={isHovered ? 0.35 : 0}
         />
       </mesh>
       <mesh position={[3.01, 1.05, 0]}>
@@ -68,8 +73,9 @@ export function Shelter({ position, available = false }: EquipmentProps) {
 
 /** Reconectador: poste con equipo en altura. */
 export function RelayPole({ position, available = false }: EquipmentProps) {
+  const isHovered = useUiStore((state) => state.hovered?.kind === "relay");
   return (
-    <group position={position}>
+    <group position={position} {...hoverHandlers({ kind: "relay" })}>
       <mesh position={[0, 2.5, 0]} castShadow>
         <cylinderGeometry args={[0.12, 0.15, 5, 10]} />
         <meshStandardMaterial color="#7f6a4f" roughness={0.9} />
@@ -80,6 +86,8 @@ export function RelayPole({ position, available = false }: EquipmentProps) {
           color={available ? COLORS.relay : COLORS.panelOffline}
           roughness={0.5}
           metalness={0.3}
+          emissive={isHovered ? "#38bdf8" : "#000000"}
+          emissiveIntensity={isHovered ? 0.4 : 0}
         />
       </mesh>
       <StatusPuck y={4.85} available={available} />
@@ -89,8 +97,9 @@ export function RelayPole({ position, available = false }: EquipmentProps) {
 
 /** Medidor frontera: gabinete sobre pedestal. */
 export function MeterCabinet({ position, available = false }: EquipmentProps) {
+  const isHovered = useUiStore((state) => state.hovered?.kind === "meter");
   return (
-    <group position={position}>
+    <group position={position} {...hoverHandlers({ kind: "meter" })}>
       <mesh position={[0, 0.45, 0]} castShadow>
         <boxGeometry args={[0.5, 0.9, 0.4]} />
         <meshStandardMaterial color="#9ca3af" roughness={0.8} />
@@ -101,6 +110,8 @@ export function MeterCabinet({ position, available = false }: EquipmentProps) {
           color={available ? COLORS.meter : COLORS.panelOffline}
           roughness={0.5}
           metalness={0.2}
+          emissive={isHovered ? "#38bdf8" : "#000000"}
+          emissiveIntensity={isHovered ? 0.4 : 0}
         />
       </mesh>
       <StatusPuck y={2.1} available={available} />
@@ -110,8 +121,9 @@ export function MeterCabinet({ position, available = false }: EquipmentProps) {
 
 /** Estación meteorológica: mástil con brazo y sensores. */
 export function WeatherMast({ position, available = false }: EquipmentProps) {
+  const isHovered = useUiStore((state) => state.hovered?.kind === "weather");
   return (
-    <group position={position}>
+    <group position={position} {...hoverHandlers({ kind: "weather" })}>
       <mesh position={[0, 3, 0]} castShadow>
         <cylinderGeometry args={[0.06, 0.08, 6, 8]} />
         <meshStandardMaterial color={COLORS.pier} metalness={0.6} roughness={0.4} />
@@ -125,6 +137,8 @@ export function WeatherMast({ position, available = false }: EquipmentProps) {
         <meshStandardMaterial
           color={available ? COLORS.weatherMast : COLORS.panelOffline}
           roughness={0.4}
+          emissive={isHovered ? "#38bdf8" : "#000000"}
+          emissiveIntensity={isHovered ? 0.4 : 0}
         />
       </mesh>
       <mesh position={[-0.35, 5.3, 0]} rotation={[0, 0, 0.5]} castShadow>

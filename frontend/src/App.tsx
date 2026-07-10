@@ -4,6 +4,7 @@ import { useEffect, useMemo } from "react";
 
 import { AuthRequiredError } from "./api/client";
 import { useFarms, useLayout, useLive } from "./api/queries";
+import { HoverTooltip } from "./hud/Tooltip";
 import { ControlsSwitcher } from "./scene/ControlsSwitcher";
 import { Ground } from "./scene/Ground";
 import { FarmScene } from "./scene/FarmScene";
@@ -21,6 +22,7 @@ export default function App() {
   const controlsMode = useUiStore((state) => state.controlsMode);
   const flyLocked = useUiStore((state) => state.flyLocked);
   const toggleControlsMode = useUiStore((state) => state.toggleControlsMode);
+  const toggleLabelsAll = useUiStore((state) => state.toggleLabelsAll);
 
   const farmsQuery = useFarms();
   const farms = farmsQuery.data?.farms ?? [];
@@ -32,16 +34,21 @@ export default function App() {
     }
   }, [activeFarm, farms, setActiveFarm]);
 
-  // Tecla F: alterna órbita ↔ vuelo.
+  // Atajos: F alterna órbita ↔ vuelo · L alterna etiquetas-todas.
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (event.code === "KeyF" && !event.repeat) {
+      if (event.repeat) {
+        return;
+      }
+      if (event.code === "KeyF") {
         toggleControlsMode();
+      } else if (event.code === "KeyL") {
+        toggleLabelsAll();
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [toggleControlsMode]);
+  }, [toggleControlsMode, toggleLabelsAll]);
 
   const layoutQuery = useLayout(activeFarm);
   const layout = layoutQuery.data;
@@ -65,9 +72,11 @@ export default function App() {
 
       <div className="hud-hint">
         {controlsMode === "orbit"
-          ? "Arrastra: orbitar · Rueda: zoom · F: modo vuelo"
-          : "F: volver a órbita"}
+          ? "Arrastra: orbitar · Rueda: zoom · F: modo vuelo · L: etiquetas"
+          : "F: volver a órbita · L: etiquetas"}
       </div>
+
+      <HoverTooltip live={live} />
 
       {controlsMode === "fly" && !flyLocked && (
         <div className="fly-overlay">

@@ -70,6 +70,114 @@ body {
   pointer-events: none;
 }
 
+/* --- tooltip que sigue el cursor --- */
+
+.tooltip {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 30;
+  pointer-events: none;
+  background: rgba(13, 23, 38, 0.95);
+  border: 1px solid #2d4257;
+  border-radius: 8px;
+  padding: 0.6rem 0.8rem;
+  min-width: 14rem;
+  max-width: 22rem;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.45);
+  font-size: 0.8rem;
+}
+
+.tooltip-title {
+  font-weight: 700;
+  font-size: 0.85rem;
+  margin-bottom: 0.35rem;
+  display: flex;
+  justify-content: space-between;
+  gap: 0.8rem;
+  align-items: baseline;
+}
+
+.tooltip-sub {
+  font-weight: 500;
+  font-size: 0.72rem;
+  color: #94a3b8;
+}
+
+.tooltip-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.08rem 0;
+}
+
+.tooltip-label {
+  color: #94a3b8;
+}
+
+.tooltip-value {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  text-align: right;
+}
+
+.tooltip-warn {
+  color: #fca5a5;
+  font-weight: 600;
+  padding: 0.15rem 0;
+}
+
+.tooltip-stale {
+  margin-top: 0.3rem;
+  color: #fbbf24;
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+
+/* --- cards de etiquetas-todas (tecla L), estilo SCADA --- */
+
+.tcu-card {
+  background: rgba(13, 23, 38, 0.92);
+  border: 1px solid #2d4257;
+  border-radius: 6px;
+  padding: 4px 8px;
+  min-width: 86px;
+  text-align: center;
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+.tcu-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11px;
+}
+
+.tcu-name {
+  font-weight: 700;
+  color: #7dd3fc;
+}
+
+.tcu-status {
+  font-weight: 700;
+}
+
+.tcu-online .tcu-status { color: #22c55e; }
+.tcu-offline .tcu-status { color: #ef4444; }
+.tcu-unknown .tcu-status { color: #9ca3af; }
+
+.tcu-angles {
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  color: #e2e8f0;
+}
+
+.tcu-sep {
+  color: #64748b;
+  margin: 0 3px;
+}
+
 .scene-badge {
   background: rgba(220, 38, 38, 0.92);
   color: #fff;
