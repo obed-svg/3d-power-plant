@@ -48,7 +48,10 @@ npm install
 npm run dev                             # :5173 con proxy /api → :8000
 ```
 
-1. Inicia sesión en `http://localhost:8000/admin/` (el visor usa esa sesión).
+1. Inicia sesión en `http://localhost:8000/admin/` (el admin y el login viven
+   en el **backend**; el proxy de Vite solo cubre `/api`). Usa siempre el
+   hostname `localhost` en ambos puertos — la cookie de sesión se comparte
+   entre puertos del mismo hostname, no entre `localhost` y `127.0.0.1`.
 2. Abre `http://localhost:5173/` → La Vaquería en 3D con datos simulados:
    paneles siguiendo la curva solar de Bogotá, TCUs `7`/`16` offline y la `3`
    atascada a −90°.

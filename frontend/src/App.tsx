@@ -130,6 +130,12 @@ interface OverlayProps {
   empty: boolean;
 }
 
+// En dev el admin vive en el backend (:8000) — el proxy de Vite no cubre
+// /admin (rompería CSRF). En prod es same-origin.
+const ADMIN_BASE = import.meta.env.DEV ? "http://localhost:8000" : "";
+const ADMIN_LOGIN_URL = `${ADMIN_BASE}/admin/login/${import.meta.env.DEV ? "" : "?next=/"}`;
+const ADMIN_FARMS_URL = `${ADMIN_BASE}/admin/farms/farm/`;
+
 /** Estados globales: cargando, sin sesión, sin granjas, error de red. */
 function Overlay({ farmsError, layoutError, loading, empty }: OverlayProps) {
   const error = farmsError ?? layoutError;
@@ -141,10 +147,15 @@ function Overlay({ farmsError, layoutError, loading, empty }: OverlayProps) {
           <h2>Se requiere iniciar sesión</h2>
           <p>
             El visor usa la sesión de Django. Inicia sesión en{" "}
-            <a href="/admin/login/">/admin/login/</a> y recarga esta página.
+            <a href={ADMIN_LOGIN_URL} target={import.meta.env.DEV ? "_blank" : "_self"} rel="noreferrer">
+              {ADMIN_LOGIN_URL}
+            </a>{" "}
+            y luego recarga esta página.
           </p>
           <p className="overlay-hint">
-            En desarrollo el login se hace directo en el backend (puerto 8000).
+            En desarrollo el login abre en otra pestaña (el admin vive en el
+            backend, puerto 8000); usa el mismo hostname (localhost) para que
+            la sesión se comparta.
           </p>
         </div>
       </div>
@@ -177,8 +188,11 @@ function Overlay({ farmsError, layoutError, loading, empty }: OverlayProps) {
         <div className="overlay-card">
           <h2>Sin granjas configuradas</h2>
           <p>
-            Crea una minigranja en el <a href="/admin/farms/farm/">admin</a> o corre{" "}
-            <code>./manage.py load_demo</code>.
+            Crea una minigranja en el{" "}
+            <a href={ADMIN_FARMS_URL} target={import.meta.env.DEV ? "_blank" : "_self"} rel="noreferrer">
+              admin
+            </a>{" "}
+            o corre <code>./manage.py load_demo</code>.
           </p>
         </div>
       </div>
