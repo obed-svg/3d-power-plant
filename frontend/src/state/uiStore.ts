@@ -17,12 +17,15 @@ interface UiState {
   flyLocked: boolean;
   labelsAll: boolean;
   hovered: HoverTarget | null;
+  /** Incrementa para re-encuadrar la cámara (tecla R). */
+  resetNonce: number;
   setActiveFarm: (slug: string) => void;
   setControlsMode: (mode: ControlsMode) => void;
   toggleControlsMode: () => void;
   setFlyLocked: (locked: boolean) => void;
   toggleLabelsAll: () => void;
   setHovered: (target: HoverTarget | null) => void;
+  resetView: () => void;
 }
 
 export const useUiStore = create<UiState>((set) => ({
@@ -31,6 +34,7 @@ export const useUiStore = create<UiState>((set) => ({
   flyLocked: false,
   labelsAll: false,
   hovered: null,
+  resetNonce: 0,
   setActiveFarm: (slug) => set({ activeFarm: slug, hovered: null }),
   setControlsMode: (mode) => set({ controlsMode: mode, flyLocked: false }),
   toggleControlsMode: () =>
@@ -41,4 +45,11 @@ export const useUiStore = create<UiState>((set) => ({
   setFlyLocked: (locked) => set({ flyLocked: locked }),
   toggleLabelsAll: () => set((state) => ({ labelsAll: !state.labelsAll })),
   setHovered: (target) => set({ hovered: target }),
+  // Vuelve a órbita y dispara el re-encuadre del CameraFramer.
+  resetView: () =>
+    set((state) => ({
+      controlsMode: "orbit",
+      flyLocked: false,
+      resetNonce: state.resetNonce + 1,
+    })),
 }));

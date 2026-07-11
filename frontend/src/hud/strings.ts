@@ -8,8 +8,8 @@ export const STR = {
   tcusOnline: "TCUs online",
   energyToday: "Energía hoy",
   updated: "Actualización",
-  hintOrbit: "Arrastra: orbitar · Rueda: zoom · F: vuelo · L: etiquetas",
-  hintFly: "WASD: moverse · Q/E: bajar/subir · Esc: soltar · F: órbita",
+  hintOrbit: "Arrastra: orbitar · Click der.: desplazar · Rueda: zoom al cursor · R: reencuadrar · F: vuelo · L: etiquetas",
+  hintFly: "WASD: moverse · Q/E: bajar/subir · Esc: soltar · R: reencuadrar · F: órbita",
   sources: {
     tcus: "TCUs",
     inverters: "Inversores",

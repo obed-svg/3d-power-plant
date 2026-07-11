@@ -24,6 +24,7 @@ export default function App() {
   const flyLocked = useUiStore((state) => state.flyLocked);
   const toggleControlsMode = useUiStore((state) => state.toggleControlsMode);
   const toggleLabelsAll = useUiStore((state) => state.toggleLabelsAll);
+  const resetView = useUiStore((state) => state.resetView);
 
   const farmsQuery = useFarms();
   const farms = farmsQuery.data?.farms ?? [];
@@ -52,11 +53,13 @@ export default function App() {
         toggleControlsMode();
       } else if (event.code === "KeyL") {
         toggleLabelsAll();
+      } else if (event.code === "KeyR") {
+        resetView();
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [toggleControlsMode, toggleLabelsAll]);
+  }, [toggleControlsMode, toggleLabelsAll, resetView]);
 
   const layoutQuery = useLayout(activeFarm);
   const layout = layoutQuery.data;

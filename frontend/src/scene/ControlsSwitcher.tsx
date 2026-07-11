@@ -21,6 +21,14 @@ interface ControlsSwitcherProps {
   bounds: SceneBounds;
 }
 
+// Pivote de la órbita: leve sesgo +X hacia el clúster de equipos fijos.
+const ORBIT_TARGET: [number, number, number] = [6, 0, 0];
+// Piso del dolly: sin esto el radio cámara–target colapsa multiplicativamente
+// con la rueda y pan/zoom (que escalan ∝ radio) se vuelven microscópicos —
+// era el bug de "la navegación se pone lenta después de scrollear".
+const MIN_DISTANCE = 6;
+const MAX_DISTANCE = 350;
+
 /** Órbita por defecto; tecla F cambia a vuelo (pointer lock + WASD). */
 export function ControlsSwitcher({ bounds }: ControlsSwitcherProps) {
   const mode = useUiStore((state) => state.controlsMode);
@@ -28,25 +36,50 @@ export function ControlsSwitcher({ bounds }: ControlsSwitcherProps) {
     return <FlyRig bounds={bounds} />;
   }
   return (
-    <OrbitControls makeDefault maxPolarAngle={Math.PI / 2.05} maxDistance={350} />
+    <OrbitControls
+      makeDefault
+      target={ORBIT_TARGET}
+      minDistance={MIN_DISTANCE}
+      maxDistance={MAX_DISTANCE}
+      maxPolarAngle={Math.PI / 2.05}
+      // Zoom hacia el puntero: el target sigue a donde miras, navegación natural.
+      zoomToCursor
+      // Pan paralelo al suelo: el target no deriva en altura al desplazarse.
+      screenSpacePanning={false}
+    />
   );
+}
+
+interface OrbitLike {
+  target: THREE.Vector3;
+  update: () => void;
 }
 
 /**
  * Encuadre inicial según el tamaño de la granja: garantiza que el arreglo
  * completo Y el clúster de equipos fijos (a +X de la última fila) entren en
- * el primer vistazo. Se re-aplica al cambiar de granja.
+ * el primer vistazo. Se re-aplica al cambiar de granja y con la tecla R
+ * (resetNonce) — la vía de escape cuando el usuario "se pierde" navegando.
  */
 export function CameraFramer({ bounds }: ControlsSwitcherProps) {
   const camera = useThree((state) => state.camera);
-  const controls = useThree((state) => state.controls) as { update?: () => void } | null;
+  const rawControls = useThree((state) => state.controls);
+  const resetNonce = useUiStore((state) => state.resetNonce);
 
   useEffect(() => {
     const reach = Math.max(bounds.halfX + 18, bounds.halfZ + 10);
     camera.position.set(reach * 1.05, reach * 0.72, reach * 1.35);
-    camera.lookAt(6, 0, 0); // leve sesgo hacia el lado del clúster fijo
-    controls?.update?.();
-  }, [bounds, camera, controls]);
+    // OrbitControls ignora lookAt externos: su update() re-apunta la cámara a
+    // su `target` interno, así que el pivote se fija ahí (no con lookAt).
+    const controls =
+      rawControls && "target" in rawControls ? (rawControls as unknown as OrbitLike) : null;
+    if (controls) {
+      controls.target.set(...ORBIT_TARGET);
+      controls.update();
+    } else {
+      camera.lookAt(...ORBIT_TARGET);
+    }
+  }, [bounds, camera, rawControls, resetNonce]);
 
   return null;
 }
