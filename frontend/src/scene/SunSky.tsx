@@ -14,11 +14,12 @@ function makeSunTexture(): THREE.CanvasTexture {
   canvas.height = size;
   const ctx = canvas.getContext("2d") as CanvasRenderingContext2D;
   const gradient = ctx.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
-  gradient.addColorStop(0.0, "rgba(255, 255, 250, 1)");
-  gradient.addColorStop(0.26, "rgba(255, 248, 215, 1)"); // núcleo: círculo definido
-  gradient.addColorStop(0.34, "rgba(255, 232, 170, 0.6)");
-  gradient.addColorStop(0.55, "rgba(255, 214, 140, 0.15)"); // halo
-  gradient.addColorStop(1.0, "rgba(255, 200, 120, 0)");
+  gradient.addColorStop(0.0, "rgba(255, 252, 235, 1)");
+  gradient.addColorStop(0.24, "rgba(255, 240, 185, 1)"); // núcleo: círculo definido
+  gradient.addColorStop(0.3, "rgba(255, 216, 120, 0.9)"); // borde dorado: contraste
+  gradient.addColorStop(0.42, "rgba(255, 196, 100, 0.32)");
+  gradient.addColorStop(0.6, "rgba(255, 190, 110, 0.1)"); // halo
+  gradient.addColorStop(1.0, "rgba(255, 185, 100, 0)");
   ctx.fillStyle = gradient;
   ctx.fillRect(0, 0, size, size);
   const texture = new THREE.CanvasTexture(canvas);
@@ -131,7 +132,7 @@ export function SunSky() {
         sunPosition={sun.position}
         turbidity={sun.isDay ? 3 : 8}
         rayleigh={sun.position[1] < 0.25 ? 1.3 : 0.8}
-        mieCoefficient={0.002}
+        mieCoefficient={0.0015}
         mieDirectionalG={0.92}
       />
       {/* Disco solar explícito: el shader del Sky solo da un resplandor

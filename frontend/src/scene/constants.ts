@@ -4,9 +4,11 @@
  */
 
 /**
- * Signo del ángulo del tracker. La convención de la API (¿+ es este u oeste?)
- * aún no está confirmada contra datos reales: si el amanecer/atardecer se ve
- * invertido, cambiar a -1 (riesgo documentado en docs/plan.md).
+ * Signo del ángulo del tracker. CONFIRMADO contra datos reales (Paso Norte,
+ * 2026-07-11 17:10, sol al oeste, API reportando actual = +27°): la
+ * convención de la API es + = oeste / − = este, y con ANGLE_SIGN = 1 el
+ * render la respeta (rotation.z = +θ inclina el vidrio hacia −X = oeste).
+ * El mock usa la misma convención (upstream/mock.py).
  */
 export const ANGLE_SIGN = 1;
 

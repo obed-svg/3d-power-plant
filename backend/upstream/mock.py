@@ -37,7 +37,9 @@ def _hour_of_day(now: datetime) -> float:
 
 
 def solar_angle(now: datetime) -> float:
-    """Ángulo ideal del tracker: −50° (6 h) → +50° (18 h); 0° de noche (stow)."""
+    """Ángulo ideal del tracker con la convención de la API REAL (confirmada
+    contra Paso Norte, 2026-07-11 17:10: actual=+27° con sol al oeste):
+    − = este (mañana), + = oeste (tarde). −50° (6 h) → +50° (18 h); 0° stow."""
     h = _hour_of_day(now)
     if 6.0 <= h <= 18.0:
         return round(-50.0 + (h - 6.0) / 12.0 * 100.0, 1)
