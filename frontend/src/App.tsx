@@ -6,7 +6,7 @@ import { AuthRequiredError } from "./api/client";
 import { useFarms, useLayout, useLive } from "./api/queries";
 import { Hud } from "./hud/Hud";
 import { HoverTooltip } from "./hud/Tooltip";
-import { ControlsSwitcher } from "./scene/ControlsSwitcher";
+import { CameraFramer, ControlsSwitcher } from "./scene/ControlsSwitcher";
 import { Ground } from "./scene/Ground";
 import { FarmScene } from "./scene/FarmScene";
 import { COLORS } from "./scene/constants";
@@ -110,6 +110,7 @@ export default function App() {
         <Ground />
         {layout && <FarmScene layout={layout} live={live} />}
         <ControlsSwitcher bounds={bounds} />
+        {layout && <CameraFramer bounds={bounds} />}
       </Canvas>
     </div>
   );

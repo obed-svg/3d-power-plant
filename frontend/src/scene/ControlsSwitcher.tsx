@@ -1,6 +1,6 @@
 import { OrbitControls, PointerLockControls } from "@react-three/drei";
 import { useFrame, useThree } from "@react-three/fiber";
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 import * as THREE from "three";
 
 import { usePressedKeys } from "../hooks/useWasd";
@@ -30,6 +30,25 @@ export function ControlsSwitcher({ bounds }: ControlsSwitcherProps) {
   return (
     <OrbitControls makeDefault maxPolarAngle={Math.PI / 2.05} maxDistance={350} />
   );
+}
+
+/**
+ * Encuadre inicial según el tamaño de la granja: garantiza que el arreglo
+ * completo Y el clúster de equipos fijos (a +X de la última fila) entren en
+ * el primer vistazo. Se re-aplica al cambiar de granja.
+ */
+export function CameraFramer({ bounds }: ControlsSwitcherProps) {
+  const camera = useThree((state) => state.camera);
+  const controls = useThree((state) => state.controls) as { update?: () => void } | null;
+
+  useEffect(() => {
+    const reach = Math.max(bounds.halfX + 18, bounds.halfZ + 10);
+    camera.position.set(reach * 1.05, reach * 0.72, reach * 1.35);
+    camera.lookAt(6, 0, 0); // leve sesgo hacia el lado del clúster fijo
+    controls?.update?.();
+  }, [bounds, camera, controls]);
+
+  return null;
 }
 
 // Temporales reutilizados en useFrame (cero allocs por frame).
