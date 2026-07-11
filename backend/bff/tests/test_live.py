@@ -7,6 +7,7 @@ from django.urls import reverse
 
 from bff.aggregator import SECTIONS, get_section, live_snapshot
 from farms.models import Farm
+from upstream.exceptions import UpstreamError
 from upstream.mock import MockMonitoringClient
 
 
@@ -20,9 +21,9 @@ class CountingClient(MockMonitoringClient):
     def _count(self, name):
         self.calls[name] = self.calls.get(name, 0) + 1
 
-    def tcu_status(self, project_id):
+    def tcu_status(self, project_id, read_timeout=None):
         self._count("tcus")
-        return super().tcu_status(project_id)
+        return super().tcu_status(project_id, read_timeout=read_timeout)
 
     def inverters(self, project_id):
         self._count("inverters")
@@ -93,15 +94,54 @@ class AggregatorTests(TestCase):
         first = live_snapshot(1)["sections"]["relay"]
         self.assertTrue(first["available"])
         original_fetched_at = first["fetched_at"]
-        # 2) Se vence el fresh y el upstream cae.
+        # 2) Se vence el fresh y el upstream cae (el refresco en background,
+        #    inline en tests, también falla → el envelope queda stale).
         cache.delete("bff:fresh:1:relay")
-        with override_settings(MONITORING_MOCK_FAIL=["relay"]):
-            envelope = live_snapshot(1)["sections"]["relay"]
+        with patch("bff.aggregator.SYNC_REFRESH_FOR_TESTS", True):
+            with override_settings(MONITORING_MOCK_FAIL=["relay"]):
+                envelope = live_snapshot(1)["sections"]["relay"]
         self.assertTrue(envelope["available"])  # hay dato (viejo)
         self.assertTrue(envelope["stale"])
         self.assertEqual(envelope["fetched_at"], original_fetched_at)
         self.assertIsNotNone(envelope["error"])
         self.assertIsNotNone(envelope["data"])
+
+    def test_stale_while_revalidate_refreshes_in_background(self):
+        # 1) Dato bueno inicial.
+        first = live_snapshot(1)["sections"]["relay"]
+        self.assertTrue(first["available"])
+        # 2) Fresh vencido, upstream SANO: el request devuelve stale al
+        #    instante y el refresco (inline en tests) repuebla el fresh.
+        cache.delete("bff:fresh:1:relay")
+        with patch("bff.aggregator.SYNC_REFRESH_FOR_TESTS", True):
+            stale_env = live_snapshot(1)["sections"]["relay"]
+        self.assertTrue(stale_env["stale"])
+        self.assertIn("segundo plano", stale_env["error"])
+        # 3) El siguiente snapshot ya ve el dato fresco del refresco.
+        refreshed = live_snapshot(1)["sections"]["relay"]
+        self.assertTrue(refreshed["available"])
+        self.assertFalse(refreshed["stale"])
+
+    def test_slow_first_fetch_recovers_via_background_retry(self):
+        # Cliente que simula tcu_status LENTO: falla con el timeout normal
+        # (read_timeout=None) y responde con el timeout largo de background.
+        class SlowTcuClient(MockMonitoringClient):
+            def tcu_status(self, project_id, read_timeout=None):
+                if read_timeout is None:
+                    raise UpstreamError("tcus", "error de red: ReadTimeout")
+                return super().tcu_status(project_id)
+
+        client = SlowTcuClient()
+        with patch("bff.aggregator.get_client", return_value=client):
+            with patch("bff.aggregator.SYNC_REFRESH_FOR_TESTS", True):
+                first = live_snapshot(1)["sections"]["tcus"]
+            # Primera respuesta: caída (timeout normal)…
+            self.assertFalse(first["available"])
+            # …pero el reintento en background (timeout largo) ya pobló el
+            # cache: el siguiente poll la ve viva con los 20 TCUs.
+            second = live_snapshot(1)["sections"]["tcus"]
+        self.assertTrue(second["available"])
+        self.assertEqual(len(second["data"]["items"]), 20)
 
     def test_failure_without_last_good_is_unavailable(self):
         with override_settings(MONITORING_MOCK_FAIL=["meter"]):

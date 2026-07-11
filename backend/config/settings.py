@@ -160,6 +160,9 @@ MONITORING_MOCK_FAIL = env_list("MONITORING_MOCK_FAIL")
 # Timeouts del cliente HTTP (connect, read) en segundos.
 MONITORING_TIMEOUT_CONNECT = float(os.environ.get("MONITORING_TIMEOUT_CONNECT", "3.05"))
 MONITORING_TIMEOUT_READ = float(os.environ.get("MONITORING_TIMEOUT_READ", "8"))
+# Lectura para refrescos EN SEGUNDO PLANO (tcu_status puede tardar >20 s
+# cuando la API espera TCUs offline; el request del visor nunca espera esto).
+MONITORING_TIMEOUT_READ_BG = float(os.environ.get("MONITORING_TIMEOUT_READ_BG", "45"))
 
 # --- Integración con Solarview (iframe) ------------------------------------------
 # Orígenes autorizados a incrustar el visor en un <iframe>, separados por coma

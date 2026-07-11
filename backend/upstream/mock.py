@@ -100,7 +100,7 @@ class MockMonitoringClient:
             },
         }
 
-    def tcu_status(self, project_id: int) -> dict:
+    def tcu_status(self, project_id: int, read_timeout: float | None = None) -> dict:
         self._maybe_fail("tcus")
         now = now_bogota()
         base = solar_angle(now)

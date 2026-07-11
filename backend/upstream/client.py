@@ -39,13 +39,20 @@ class MonitoringClient:
     def _url(self, path: str) -> str:
         return f"{self.base_url}{MONITORING_PREFIX}{path}"
 
-    def _get(self, source: str, path: str, params: dict | None = None):
+    def _get(
+        self,
+        source: str,
+        path: str,
+        params: dict | None = None,
+        read_timeout: float | None = None,
+    ):
+        timeout = (self.timeout[0], read_timeout) if read_timeout else self.timeout
         try:
             response = self.session.get(
                 self._url(path),
                 params=params,
                 headers=self.auth.headers(),
-                timeout=self.timeout,
+                timeout=timeout,
             )
         except requests.RequestException as exc:
             raise UpstreamError(source, f"error de red: {exc.__class__.__name__}: {exc}") from exc
@@ -79,9 +86,12 @@ class MonitoringClient:
     def project_detail(self, project_id: int) -> dict:
         return self._get("project_detail", f"/project_detail/{project_id}/")
 
-    def tcu_status(self, project_id: int) -> dict:
-        """{tcu_online_count, tcu_offline_count, tcus: {"<key str>": {...}}}"""
-        return self._get("tcus", f"/project/{project_id}/tcu_status/")
+    def tcu_status(self, project_id: int, read_timeout: float | None = None) -> dict:
+        """{tcu_online_count, tcu_offline_count, tcus: {"<key str>": {...}}}
+
+        `read_timeout` opcional: este endpoint puede tardar >20 s cuando la
+        API espera TCUs offline en campo (visto en La Paz Verso)."""
+        return self._get("tcus", f"/project/{project_id}/tcu_status/", read_timeout=read_timeout)
 
     def inverters(self, project_id: int) -> list[dict]:
         return self._get("inverters", f"/project/{project_id}/inverter/") or []

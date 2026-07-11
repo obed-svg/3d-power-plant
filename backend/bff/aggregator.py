@@ -18,6 +18,7 @@ NADA de esto toca la base de datos (ver docs/plan.md § Persistencia).
 """
 
 import logging
+import threading
 from concurrent.futures import ThreadPoolExecutor
 
 from django.conf import settings
@@ -61,8 +62,8 @@ def _latest_with_unit(series, unit):
     return latest
 
 
-def _fetch_tcus(client, project_id):
-    data = client.tcu_status(project_id)
+def _fetch_tcus(client, project_id, read_timeout=None):
+    data = client.tcu_status(project_id, read_timeout=read_timeout)
     return {
         "online": data.get("tcu_online_count", 0),
         "offline": data.get("tcu_offline_count", 0),
@@ -162,27 +163,113 @@ def _envelope(available, stale, fetched_at, data, error):
     }
 
 
+# --- refresco en segundo plano (stale-while-revalidate) ------------------------
+# tcu_status puede tardar >20 s cuando la API espera TCUs offline en campo
+# (medido: 21 s en La Paz Verso con 7 offline). El request del visor NUNCA
+# espera eso: responde ya con el último dato bueno (stale) o con "caído", y
+# un hilo refresca la sección con timeout generoso; el siguiente poll la ve.
+
+_BG_REFRESHING: set[tuple[int, str]] = set()
+_BG_LOCK = threading.Lock()
+# En tests se pone en True para que el refresco corra inline (determinista).
+SYNC_REFRESH_FOR_TESTS = False
+
+
+def _run_fetcher(client, project_id, section, background=False):
+    if section == "tcus":
+        read_timeout = settings.MONITORING_TIMEOUT_READ_BG if background else None
+        return _fetch_tcus(client, project_id, read_timeout=read_timeout)
+    return FETCHERS[section](client, project_id)
+
+
+def _store_success(project_id, section, data):
+    fetched_at = fmt_data_ts(now_bogota())
+    envelope = _envelope(True, False, fetched_at, data, None)
+    cache.set(_fresh_key(project_id, section), envelope, settings.BFF_CACHE_TTL)
+    cache.set(
+        _last_good_key(project_id, section),
+        {"data": data, "fetched_at": fetched_at},
+        settings.BFF_LAST_GOOD_TTL,
+    )
+    return envelope
+
+
+def _background_refresh(client, project_id, section):
+    key = (project_id, section)
+    with _BG_LOCK:
+        if key in _BG_REFRESHING:
+            return
+        _BG_REFRESHING.add(key)
+
+    def job():
+        try:
+            try:
+                data = _run_fetcher(client, project_id, section, background=True)
+            except UpstreamError as exc:
+                logger.warning(
+                    "Refresco en segundo plano falló (%s, proyecto %s): %s",
+                    section,
+                    project_id,
+                    exc.detail,
+                )
+                last_good = cache.get(_last_good_key(project_id, section))
+                if last_good is not None:
+                    envelope = _envelope(
+                        True, True, last_good["fetched_at"], last_good["data"], exc.detail
+                    )
+                else:
+                    envelope = _envelope(False, False, None, None, exc.detail)
+                cache.set(_fresh_key(project_id, section), envelope, settings.BFF_CACHE_TTL)
+            except Exception:  # noqa: BLE001
+                logger.exception(
+                    "Error interno en refresco de %s (proyecto %s)", section, project_id
+                )
+            else:
+                _store_success(project_id, section, data)
+        finally:
+            with _BG_LOCK:
+                _BG_REFRESHING.discard(key)
+
+    if SYNC_REFRESH_FOR_TESTS:
+        job()
+    else:
+        threading.Thread(
+            target=job, daemon=True, name=f"bff-refresh-{project_id}-{section}"
+        ).start()
+
+
 def get_section(client, project_id, section, use_cache=True):
-    """Envelope de una sección, resolviendo cache fresh/last-good."""
+    """Envelope de una sección: fresh → stale-while-revalidate → fetch síncrono."""
     if use_cache:
         fresh = cache.get(_fresh_key(project_id, section))
         if fresh is not None:
             return fresh
 
+        last_good = cache.get(_last_good_key(project_id, section))
+        if last_good is not None:
+            # Responde YA con el dato viejo y refresca en background — la
+            # sección lenta jamás bloquea el request del visor.
+            envelope = _envelope(
+                True, True, last_good["fetched_at"], last_good["data"],
+                "actualizando en segundo plano",
+            )
+            cache.set(_fresh_key(project_id, section), envelope, settings.BFF_CACHE_TTL)
+            _background_refresh(client, project_id, section)
+            return envelope
+
+    # Primera vez (sin last-good): fetch síncrono con el timeout normal.
     try:
-        data = FETCHERS[section](client, project_id)
+        data = _run_fetcher(client, project_id, section, background=False)
     except UpstreamError as exc:
         logger.warning(
             "Upstream caído en sección %s (proyecto %s): %s", section, project_id, exc.detail
         )
-        last_good = cache.get(_last_good_key(project_id, section)) if use_cache else None
-        if last_good is not None:
-            envelope = _envelope(True, True, last_good["fetched_at"], last_good["data"], exc.detail)
-        else:
-            envelope = _envelope(False, False, None, None, exc.detail)
+        envelope = _envelope(False, False, None, None, exc.detail)
         if use_cache:
-            # Cachear el fallo también: no martillar un upstream caído.
+            # Cachea el fallo (no martillar) y reintenta con timeout largo en
+            # background: si solo era lentitud, el siguiente poll ya la ve.
             cache.set(_fresh_key(project_id, section), envelope, settings.BFF_CACHE_TTL)
+            _background_refresh(client, project_id, section)
         return envelope
     except Exception:  # noqa: BLE001 — una sección jamás produce un 500
         # Detalle completo al log del servidor; al cliente solo un genérico.
@@ -191,16 +278,10 @@ def get_section(client, project_id, section, use_cache=True):
         )
         return _envelope(False, False, None, None, INTERNAL_ERROR_MESSAGE)
 
-    fetched_at = fmt_data_ts(now_bogota())
-    envelope = _envelope(True, False, fetched_at, data, None)
-    if use_cache:
-        cache.set(_fresh_key(project_id, section), envelope, settings.BFF_CACHE_TTL)
-        cache.set(
-            _last_good_key(project_id, section),
-            {"data": data, "fetched_at": fetched_at},
-            settings.BFF_LAST_GOOD_TTL,
-        )
-    return envelope
+    if not use_cache:
+        fetched_at = fmt_data_ts(now_bogota())
+        return _envelope(True, False, fetched_at, data, None)
+    return _store_success(project_id, section, data)
 
 
 def live_snapshot(project_id, mock_fail=None):
