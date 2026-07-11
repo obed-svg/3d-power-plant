@@ -237,6 +237,43 @@ body {
   pointer-events: none;
 }
 
+/* --- retículo de primera persona (modo vuelo) --- */
+
+.crosshair {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 22px;
+  height: 22px;
+  transform: translate(-50%, -50%);
+  z-index: 25;
+  pointer-events: none;
+}
+
+.crosshair::before,
+.crosshair::after {
+  content: "";
+  position: absolute;
+  background: rgba(255, 255, 255, 0.92);
+  box-shadow: 0 0 3px rgba(0, 0, 0, 0.8);
+}
+
+.crosshair::before {
+  left: 50%;
+  top: 0;
+  width: 2px;
+  height: 100%;
+  transform: translateX(-50%);
+}
+
+.crosshair::after {
+  top: 50%;
+  left: 0;
+  height: 2px;
+  width: 100%;
+  transform: translateY(-50%);
+}
+
 /* --- tooltip que sigue el cursor --- */
 
 .tooltip {
@@ -253,6 +290,11 @@ body {
   max-width: 22rem;
   box-shadow: 0 6px 24px rgba(0, 0, 0, 0.45);
   font-size: 0.8rem;
+}
+
+/* Anclado junto al retículo cuando hay pointer lock (modo vuelo) */
+.tooltip-center {
+  transform: translate(calc(50vw + 26px), calc(50vh - 24px)) !important;
 }
 
 .tooltip-title {

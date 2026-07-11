@@ -42,7 +42,8 @@ export const useUiStore = create<UiState>((set) => ({
       controlsMode: state.controlsMode === "orbit" ? "fly" : "orbit",
       flyLocked: false,
     })),
-  setFlyLocked: (locked) => set({ flyLocked: locked }),
+  // Al soltar el lock se limpia el hovered del crosshair (no queda pegado).
+  setFlyLocked: (locked) => set(locked ? { flyLocked: true } : { flyLocked: false, hovered: null }),
   toggleLabelsAll: () => set((state) => ({ labelsAll: !state.labelsAll })),
   setHovered: (target) => set({ hovered: target }),
   // Vuelve a órbita y dispara el re-encuadre del CameraFramer.

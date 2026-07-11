@@ -264,12 +264,15 @@ function renderContent(hovered: HoverTarget, live?: LiveResponse): ReactNode {
  */
 export function HoverTooltip({ live }: { live?: LiveResponse }) {
   const hovered = useUiStore((state) => state.hovered);
+  const flyLocked = useUiStore((state) => state.flyLocked);
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const onMove = (event: PointerEvent) => {
       const el = ref.current;
-      if (!el) {
+      // Con pointer lock el cursor no existe: el tooltip se ancla junto al
+      // retículo vía CSS (.tooltip-center), no sigue al puntero.
+      if (!el || useUiStore.getState().flyLocked) {
         return;
       }
       const pad = 14;
@@ -289,7 +292,11 @@ export function HoverTooltip({ live }: { live?: LiveResponse }) {
   }, []);
 
   return (
-    <div className="tooltip" ref={ref} style={{ visibility: hovered ? "visible" : "hidden" }}>
+    <div
+      className={`tooltip${flyLocked ? " tooltip-center" : ""}`}
+      ref={ref}
+      style={{ visibility: hovered ? "visible" : "hidden" }}
+    >
       {hovered ? renderContent(hovered, live) : null}
     </div>
   );

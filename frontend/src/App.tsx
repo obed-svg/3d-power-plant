@@ -1,4 +1,3 @@
-import { Sky } from "@react-three/drei";
 import { Canvas } from "@react-three/fiber";
 import { useEffect, useMemo } from "react";
 
@@ -7,8 +6,11 @@ import { useFarms, useLayout, useLive } from "./api/queries";
 import { Hud } from "./hud/Hud";
 import { HoverTooltip } from "./hud/Tooltip";
 import { CameraFramer, ControlsSwitcher } from "./scene/ControlsSwitcher";
+import { CrosshairPicker } from "./scene/CrosshairPicker";
 import { Ground } from "./scene/Ground";
 import { FarmScene } from "./scene/FarmScene";
+import { SunSky } from "./scene/SunSky";
+import { Vegetation } from "./scene/Vegetation";
 import { COLORS } from "./scene/constants";
 import { arrayExtents } from "./scene/layoutMath";
 import { useUiStore } from "./state/uiStore";
@@ -99,27 +101,22 @@ export default function App() {
         empty={farmsQuery.isSuccess && farms.length === 0}
       />
 
+      {controlsMode === "fly" && flyLocked && <div className="crosshair" />}
+
       <Canvas
         shadows
         camera={{ position: [55, 38, 55], fov: 50, near: 0.1, far: 1200 }}
       >
         <color attach="background" args={[COLORS.groundFog]} />
-        <fog attach="fog" args={[COLORS.groundFog, 180, 550]} />
-        <Sky sunPosition={[80, 60, -40]} turbidity={6} />
-        <ambientLight intensity={0.55} />
-        <directionalLight
-          position={[60, 80, -30]}
-          intensity={1.2}
-          castShadow
-          shadow-mapSize={[2048, 2048]}
-          shadow-camera-left={-120}
-          shadow-camera-right={120}
-          shadow-camera-top={120}
-          shadow-camera-bottom={-120}
-        />
+        <fog attach="fog" args={[COLORS.groundFog, 200, 600]} />
+        <SunSky />
         <Ground />
+        {layout && (
+          <Vegetation bounds={bounds} rows={layout.grid.rows} cols={layout.grid.cols} />
+        )}
         {layout && <FarmScene layout={layout} live={live} />}
         <ControlsSwitcher bounds={bounds} />
+        <CrosshairPicker />
         {layout && <CameraFramer bounds={bounds} />}
       </Canvas>
     </div>
