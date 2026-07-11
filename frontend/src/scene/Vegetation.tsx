@@ -49,20 +49,21 @@ const TUFT_GREENS = ["#4c8a55", "#569659", "#48804f", "#5da061"];
 export function Vegetation({ bounds, rows, cols }: VegetationProps) {
   const { trees, tufts } = useMemo(() => {
     const rand = mulberry32(20260711);
-    const farmX = bounds.halfX + 10; // rect a mantener despejado (el arreglo)
-    const farmZ = bounds.halfZ + 8;
+    // Los árboles guardan un anillo despejado amplio alrededor del proyecto.
+    const treeClearX = bounds.halfX + 45;
+    const treeClearZ = bounds.halfZ + 45;
     const cluster = fixedEquipmentOrigin(rows, cols);
-    const outer = Math.max(farmX, farmZ) + 85;
+    const outer = Math.max(treeClearX, treeClearZ) + 90;
 
     const treeList: TreeSpec[] = [];
     let guard = 0;
-    while (treeList.length < 70 && guard++ < 800) {
+    while (treeList.length < 70 && guard++ < 1200) {
       const x = (rand() * 2 - 1) * outer;
       const z = (rand() * 2 - 1) * outer;
-      const insideFarm = Math.abs(x) < farmX && Math.abs(z) < farmZ;
-      const nearCluster = Math.hypot(x - cluster.x - 5, z - cluster.z) < 18;
+      const insideClearing = Math.abs(x) < treeClearX && Math.abs(z) < treeClearZ;
+      const nearCluster = Math.hypot(x - cluster.x - 5, z - cluster.z) < 26;
       const tooFar = Math.hypot(x, z) > outer;
-      if (insideFarm || nearCluster || tooFar) {
+      if (insideClearing || nearCluster || tooFar) {
         continue;
       }
       treeList.push({

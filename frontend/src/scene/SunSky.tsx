@@ -1,5 +1,10 @@
 import { Sky } from "@react-three/drei";
+import { useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useState } from "react";
+import * as THREE from "three";
+import { Sky as SkyImpl } from "three/examples/jsm/objects/Sky.js";
+
+import { useEnvStore } from "./envStore";
 
 /**
  * Sol en su posición "real" según la hora local (Bogotá para los operadores):
@@ -60,6 +65,34 @@ export function SunSky() {
     Math.max(sun.position[1], 0.05) * 160,
     sun.position[2] * 160,
   ];
+
+  const gl = useThree((state) => state.gl);
+  const setPanelEnv = useEnvStore((state) => state.setPanelEnv);
+
+  // Env map del cielo SOLO para los paneles (ver envStore). Se regenera al
+  // minuto siguiendo al sol; PMREM de una escena con el mismo shader de Sky.
+  useEffect(() => {
+    const pmrem = new THREE.PMREMGenerator(gl);
+    const skyScene = new THREE.Scene();
+    const sky = new SkyImpl();
+    sky.scale.setScalar(450000);
+    const uniforms = sky.material.uniforms;
+    uniforms.turbidity.value = sun.isDay ? 4 : 8;
+    uniforms.rayleigh.value = sun.position[1] < 0.25 ? 2.5 : 0.8;
+    uniforms.mieCoefficient.value = 0.004;
+    uniforms.mieDirectionalG.value = 0.85;
+    uniforms.sunPosition.value.set(...sun.position);
+    skyScene.add(sky);
+
+    const renderTarget = pmrem.fromScene(skyScene);
+    setPanelEnv(renderTarget.texture);
+
+    return () => {
+      setPanelEnv(null);
+      renderTarget.dispose();
+      pmrem.dispose();
+    };
+  }, [gl, sun, setPanelEnv]);
 
   return (
     <>

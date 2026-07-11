@@ -5,6 +5,7 @@ import * as THREE from "three";
 import type { PanelType } from "../api/types";
 import { hoverHandlers } from "../hooks/useHover";
 import { useUiStore } from "../state/uiStore";
+import { useEnvStore } from "./envStore";
 import type { TrackerStatus } from "./status";
 import {
   ANGLE_SIGN,
@@ -132,13 +133,20 @@ interface PanelSlabProps {
 
 /** Slab de paneles: material/geometría en un ÚNICO lugar (1P y 2P lo reusan). */
 function PanelSlab({ x, width, color, emissive, emissiveIntensity }: PanelSlabProps) {
+  const panelEnv = useEnvStore((state) => state.panelEnv);
   return (
     <mesh position={[x, PANEL_THICKNESS, 0]} castShadow>
       <boxGeometry args={[width, PANEL_THICKNESS, TRACKER_LENGTH]} />
-      <meshStandardMaterial
+      {/* Vidrio fotovoltaico: clearcoat para el destello del sol y env map
+          del cielo (solo paneles — ver envStore) para el reflejo. */}
+      <meshPhysicalMaterial
         color={color}
         roughness={0.35}
-        metalness={0.25}
+        metalness={0.1}
+        clearcoat={1}
+        clearcoatRoughness={0.18}
+        envMap={panelEnv ?? undefined}
+        envMapIntensity={0.55}
         emissive={emissive}
         emissiveIntensity={emissiveIntensity}
       />
