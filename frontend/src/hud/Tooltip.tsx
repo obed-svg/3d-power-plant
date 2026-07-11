@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 
 import type {
   InverterItem,
@@ -7,6 +7,9 @@ import type {
   TcuItem,
 } from "../api/types";
 import { useUiStore, type HoverTarget } from "../state/uiStore";
+import { STR } from "./strings";
+
+const T = STR.tooltip;
 
 const fmt = (value: number | null | undefined, digits = 1, suffix = "") =>
   value === null || value === undefined ? "—" : `${value.toFixed(digits)}${suffix}`;
@@ -30,22 +33,36 @@ function StaleNote({ envelope }: { envelope: SectionEnvelope<unknown> | undefine
     return null;
   }
   if (!envelope.available) {
-    return <div className="tooltip-warn">Sin datos ({envelope.error ?? "sección caída"})</div>;
+    return (
+      <div className="tooltip-warn">
+        {T.noData} ({envelope.error ?? T.sectionDown})
+      </div>
+    );
   }
   if (envelope.stale) {
-    return <div className="tooltip-stale">⚠ Dato obsoleto · {envelope.fetched_at ?? ""}</div>;
+    return (
+      <div className="tooltip-stale">
+        ⚠ {T.stale} · {envelope.fetched_at ?? ""}
+      </div>
+    );
   }
   return null;
 }
 
-function TrackerContent({ target, live }: { target: Extract<HoverTarget, { kind: "tracker" }>; live?: LiveResponse }) {
+function TrackerContent({
+  target,
+  live,
+}: {
+  target: Extract<HoverTarget, { kind: "tracker" }>;
+  live?: LiveResponse;
+}) {
   const envelope = live?.sections.tcus;
   const item: TcuItem | undefined =
     envelope?.available && target.tcuKey ? envelope.data?.items[target.tcuKey] : undefined;
   return (
     <>
       <div className="tooltip-title">
-        TCU {target.tcuKey || "sin asignar"}
+        {T.tcuTitle} {target.tcuKey || T.unassigned}
         <span className="tooltip-sub">
           F{target.row} · P{target.col}
         </span>
@@ -53,16 +70,16 @@ function TrackerContent({ target, live }: { target: Extract<HoverTarget, { kind:
       {item ? (
         <>
           <Row
-            label="Estado"
-            value={item.status === "online" ? "Online" : "Offline"}
+            label={T.state}
+            value={item.status === "online" ? STR.status.online : STR.status.offline}
           />
-          <Row label="Ángulo actual" value={fmt(item.actual, 1, "°")} />
-          <Row label="Setpoint" value={fmt(item.setpoint, 1, "°")} />
-          <Row label="Última medición" value={item.time ?? "—"} />
+          <Row label={T.actualAngle} value={fmt(item.actual, 1, "°")} />
+          <Row label={T.setpoint} value={fmt(item.setpoint, 1, "°")} />
+          <Row label={T.lastMeasure} value={item.time ?? "—"} />
         </>
       ) : (
         <div className="tooltip-warn">
-          {target.tcuKey ? "Sin datos para esta TCU" : "Tracker sin TCU asignada"}
+          {target.tcuKey ? T.noTcuData : T.noTcuAssigned}
         </div>
       )}
       <StaleNote envelope={envelope} />
@@ -70,7 +87,13 @@ function TrackerContent({ target, live }: { target: Extract<HoverTarget, { kind:
   );
 }
 
-function InverterContent({ target, live }: { target: Extract<HoverTarget, { kind: "inverter" }>; live?: LiveResponse }) {
+function InverterContent({
+  target,
+  live,
+}: {
+  target: Extract<HoverTarget, { kind: "inverter" }>;
+  live?: LiveResponse;
+}) {
   const envelope = live?.sections.inverters;
   const item: InverterItem | undefined =
     envelope?.available && target.upstreamId !== null
@@ -79,20 +102,22 @@ function InverterContent({ target, live }: { target: Extract<HoverTarget, { kind
   return (
     <>
       <div className="tooltip-title">
-        {target.name || item?.dev_name || "Inversor"}
-        <span className="tooltip-sub">Fila {target.row}</span>
+        {target.name || item?.dev_name || T.inverterTitle}
+        <span className="tooltip-sub">
+          {T.row} {target.row}
+        </span>
       </div>
       {item ? (
         <>
-          <Row label="Potencia" value={fmt(item.power, 1, " kW")} />
-          <Row label="Eficiencia" value={fmt(item.efficiency, 1, " %")} />
-          <Row label="Temperatura" value={fmt(item.temperature, 1, " °C")} />
-          <Row label="Estado (código)" value={String(item.state)} />
-          <Row label="Última medición" value={item.time} />
+          <Row label={T.power} value={fmt(item.power, 1, " kW")} />
+          <Row label={T.efficiency} value={fmt(item.efficiency, 1, " %")} />
+          <Row label={T.temperature} value={fmt(item.temperature, 1, " °C")} />
+          <Row label={T.stateCode} value={String(item.state)} />
+          <Row label={T.lastMeasure} value={item.time} />
         </>
       ) : (
         <div className="tooltip-warn">
-          {target.upstreamId === null ? "Sin enlace a la API" : "Sin datos del inversor"}
+          {target.upstreamId === null ? T.noApiLink : T.noInverterData}
         </div>
       )}
       <StaleNote envelope={envelope} />
@@ -105,25 +130,25 @@ function WeatherContent({ live }: { live?: LiveResponse }) {
   const data = envelope?.available ? envelope.data : null;
   return (
     <>
-      <div className="tooltip-title">Estación meteorológica</div>
+      <div className="tooltip-title">{T.weatherTitle}</div>
       {data ? (
         <>
           <Row
-            label="Irradiancia"
+            label={T.irradiance}
             value={`${fmt(data.irradiation?.value)} ${data.irradiation?.unit ?? ""}`}
           />
           <Row
-            label="Temperatura"
+            label={T.temperature}
             value={`${fmt(data.temperature?.value)} ${data.temperature?.unit ?? ""}`}
           />
           <Row
-            label="Viento"
+            label={T.wind}
             value={`${fmt(data.wind_speed?.value)} ${data.wind_speed?.unit ?? ""}`}
           />
-          <Row label="Hora" value={data.irradiation?.time ?? "—"} />
+          <Row label={T.time} value={data.irradiation?.time ?? "—"} />
         </>
       ) : (
-        <div className="tooltip-warn">Sin datos de clima</div>
+        <div className="tooltip-warn">{T.noWeather}</div>
       )}
       <StaleNote envelope={envelope} />
     </>
@@ -135,26 +160,26 @@ function RelayContent({ live }: { live?: LiveResponse }) {
   const data = envelope?.available ? envelope.data : null;
   return (
     <>
-      <div className="tooltip-title">Reconectador</div>
+      <div className="tooltip-title">{T.relayTitle}</div>
       {data ? (
         <>
-          <Row label="Estado" value={data.active ? "Cerrado (activo)" : "Abierto"} />
-          <Row label="Potencia" value={fmt(data.kw, 1, " kW")} />
-          <Row label="Aparente" value={fmt(data.kva, 1, " kVA")} />
-          <Row label="Factor de potencia" value={fmt(data.pf, 2)} />
+          <Row label={T.state} value={data.active ? T.relayClosed : T.relayOpen} />
+          <Row label={T.power} value={fmt(data.kw, 1, " kW")} />
+          <Row label={T.apparent} value={fmt(data.kva, 1, " kVA")} />
+          <Row label={T.powerFactor} value={fmt(data.pf, 2)} />
           <Row
-            label="Tensiones"
+            label={T.voltages}
             value={`${fmt(data.u_a, 0)} / ${fmt(data.u_b, 0)} / ${fmt(data.u_c, 0)} V`}
           />
           <Row
-            label="Corrientes"
+            label={T.currents}
             value={`${fmt(data.i_a)} / ${fmt(data.i_b)} / ${fmt(data.i_c)} A`}
           />
-          <Row label="Frecuencia" value={fmt(data.f_abc, 0, " Hz")} />
-          <Row label="Hora" value={data.time} />
+          <Row label={T.frequency} value={fmt(data.f_abc, 0, " Hz")} />
+          <Row label={T.time} value={data.time} />
         </>
       ) : (
-        <div className="tooltip-warn">Sin datos del reconectador</div>
+        <div className="tooltip-warn">{T.noRelay}</div>
       )}
       <StaleNote envelope={envelope} />
     </>
@@ -166,18 +191,18 @@ function MeterContent({ live }: { live?: LiveResponse }) {
   const data = envelope?.available ? envelope.data : null;
   return (
     <>
-      <div className="tooltip-title">Medidor frontera</div>
+      <div className="tooltip-title">{T.meterTitle}</div>
       {data ? (
         <>
-          <Row label="Energía hoy" value={`${fmt(data.today_kwh, 1)} ${data.unit}`} />
+          <Row label={T.energyToday} value={`${fmt(data.today_kwh, 1)} ${data.unit}`} />
           <Row
-            label="Último acumulado"
+            label={T.lastAccumulated}
             value={`${fmt(data.last?.value ?? null, 1)} ${data.unit}`}
           />
-          <Row label="Hora" value={data.last?.time ?? "—"} />
+          <Row label={T.time} value={data.last?.time ?? "—"} />
         </>
       ) : (
-        <div className="tooltip-warn">Sin datos del medidor</div>
+        <div className="tooltip-warn">{T.noMeter}</div>
       )}
       <StaleNote envelope={envelope} />
     </>
@@ -190,7 +215,7 @@ function ShelterContent({ live }: { live?: LiveResponse }) {
   const entries = data ? Object.entries(data).slice(0, 6) : [];
   return (
     <>
-      <div className="tooltip-title">Shelter</div>
+      <div className="tooltip-title">{T.shelterTitle}</div>
       {entries.length > 0 ? (
         entries.map(([name, point]) => (
           <Row
@@ -200,11 +225,36 @@ function ShelterContent({ live }: { live?: LiveResponse }) {
           />
         ))
       ) : (
-        <div className="tooltip-warn">Sin datos del shelter</div>
+        <div className="tooltip-warn">{T.noShelter}</div>
       )}
       <StaleNote envelope={envelope} />
     </>
   );
+}
+
+/**
+ * Registro tipado kind → contenido. `Record` sobre la unión de kinds hace
+ * EXHAUSTIVO el dispatch: agregar un kind nuevo en HoverTarget sin registrar
+ * su contenido aquí es error de compilación (no un tooltip que "no aparece").
+ */
+const CONTENT: {
+  [K in HoverTarget["kind"]]: (
+    target: Extract<HoverTarget, { kind: K }>,
+    live?: LiveResponse,
+  ) => ReactNode;
+} = {
+  tracker: (target, live) => <TrackerContent target={target} live={live} />,
+  inverter: (target, live) => <InverterContent target={target} live={live} />,
+  weather: (_target, live) => <WeatherContent live={live} />,
+  relay: (_target, live) => <RelayContent live={live} />,
+  meter: (_target, live) => <MeterContent live={live} />,
+  shelter: (_target, live) => <ShelterContent live={live} />,
+};
+
+function renderContent(hovered: HoverTarget, live?: LiveResponse): ReactNode {
+  // Cast puntual: TS no correlaciona hovered.kind con la clave del registro.
+  const render = CONTENT[hovered.kind] as (t: HoverTarget, l?: LiveResponse) => ReactNode;
+  return render(hovered, live);
 }
 
 /**
@@ -240,12 +290,7 @@ export function HoverTooltip({ live }: { live?: LiveResponse }) {
 
   return (
     <div className="tooltip" ref={ref} style={{ visibility: hovered ? "visible" : "hidden" }}>
-      {hovered?.kind === "tracker" && <TrackerContent target={hovered} live={live} />}
-      {hovered?.kind === "inverter" && <InverterContent target={hovered} live={live} />}
-      {hovered?.kind === "weather" && <WeatherContent live={live} />}
-      {hovered?.kind === "relay" && <RelayContent live={live} />}
-      {hovered?.kind === "meter" && <MeterContent live={live} />}
-      {hovered?.kind === "shelter" && <ShelterContent live={live} />}
+      {hovered ? renderContent(hovered, live) : null}
     </div>
   );
 }

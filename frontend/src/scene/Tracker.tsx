@@ -5,6 +5,7 @@ import * as THREE from "three";
 import type { PanelType } from "../api/types";
 import { hoverHandlers } from "../hooks/useHover";
 import { useUiStore } from "../state/uiStore";
+import type { TrackerStatus } from "./status";
 import {
   ANGLE_SIGN,
   COLORS,
@@ -16,7 +17,8 @@ import {
   TUBE_HEIGHT,
 } from "./constants";
 
-export type TrackerAppearance = "online" | "offline" | "unknown";
+// El estado visual del tracker es la clasificación compartida (scene/status.ts).
+export type TrackerAppearance = TrackerStatus;
 
 interface TrackerMeshProps {
   x: number;
@@ -71,9 +73,11 @@ export function TrackerMesh({
     group.rotation.z = THREE.MathUtils.damp(group.rotation.z, target, 2.5, delta);
   });
 
-  const panelColor = appearance === "online" ? COLORS.panelOnline : COLORS.panelOffline;
-  const emissive = isHovered ? "#38bdf8" : "#000000";
-  const emissiveIntensity = isHovered ? 0.35 : 0;
+  const slabProps = {
+    color: appearance === "online" ? COLORS.panelOnline : COLORS.panelOffline,
+    emissive: isHovered ? "#38bdf8" : "#000000",
+    emissiveIntensity: isHovered ? 0.35 : 0,
+  };
   const width = panelType === "2P" ? PANEL_WIDTH_2P : PANEL_WIDTH_1P;
   const halfPanel = width / 2;
 
@@ -107,22 +111,37 @@ export function TrackerMesh({
       <group ref={panelGroup} position={[0, TUBE_HEIGHT, 0]}>
         {panelType === "2P" ? (
           <>
-            <mesh position={[-halfPanel / 2 - 0.05, PANEL_THICKNESS, 0]} castShadow>
-              <boxGeometry args={[halfPanel - 0.1, PANEL_THICKNESS, TRACKER_LENGTH]} />
-              <meshStandardMaterial color={panelColor} roughness={0.35} metalness={0.25} emissive={emissive} emissiveIntensity={emissiveIntensity} />
-            </mesh>
-            <mesh position={[halfPanel / 2 + 0.05, PANEL_THICKNESS, 0]} castShadow>
-              <boxGeometry args={[halfPanel - 0.1, PANEL_THICKNESS, TRACKER_LENGTH]} />
-              <meshStandardMaterial color={panelColor} roughness={0.35} metalness={0.25} emissive={emissive} emissiveIntensity={emissiveIntensity} />
-            </mesh>
+            <PanelSlab x={-halfPanel / 2 - 0.05} width={halfPanel - 0.1} {...slabProps} />
+            <PanelSlab x={halfPanel / 2 + 0.05} width={halfPanel - 0.1} {...slabProps} />
           </>
         ) : (
-          <mesh position={[0, PANEL_THICKNESS, 0]} castShadow>
-            <boxGeometry args={[width, PANEL_THICKNESS, TRACKER_LENGTH]} />
-            <meshStandardMaterial color={panelColor} roughness={0.35} metalness={0.25} emissive={emissive} emissiveIntensity={emissiveIntensity} />
-          </mesh>
+          <PanelSlab x={0} width={width} {...slabProps} />
         )}
       </group>
     </group>
+  );
+}
+
+interface PanelSlabProps {
+  x: number;
+  width: number;
+  color: string;
+  emissive: string;
+  emissiveIntensity: number;
+}
+
+/** Slab de paneles: material/geometría en un ÚNICO lugar (1P y 2P lo reusan). */
+function PanelSlab({ x, width, color, emissive, emissiveIntensity }: PanelSlabProps) {
+  return (
+    <mesh position={[x, PANEL_THICKNESS, 0]} castShadow>
+      <boxGeometry args={[width, PANEL_THICKNESS, TRACKER_LENGTH]} />
+      <meshStandardMaterial
+        color={color}
+        roughness={0.35}
+        metalness={0.25}
+        emissive={emissive}
+        emissiveIntensity={emissiveIntensity}
+      />
+    </mesh>
   );
 }

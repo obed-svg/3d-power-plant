@@ -5,7 +5,8 @@ import type { FarmLayout, InverterItem, LiveResponse, TcuItem } from "../api/typ
 import { useUiStore } from "../state/uiStore";
 import { FixedEquipmentCluster } from "./FixedEquipment";
 import { InverterBox } from "./InverterBox";
-import { TrackerMesh, type TrackerAppearance } from "./Tracker";
+import { TrackerMesh } from "./Tracker";
+import { trackerStatus } from "./status";
 import { TrackerLabels } from "./TrackerLabels";
 import { filaX, fixedEquipmentOrigin, headZ, posZ } from "./layoutMath";
 
@@ -45,11 +46,7 @@ export function FarmScene({ layout, live }: FarmSceneProps) {
     <group>
       {layout.trackers.map((tracker) => {
         const item = tcusAvailable && tracker.tcu_key ? tcuItems[tracker.tcu_key] : undefined;
-        const appearance: TrackerAppearance = !item
-          ? "unknown"
-          : item.status === "online"
-            ? "online"
-            : "offline";
+        const appearance = trackerStatus(item);
         return (
           <TrackerMesh
             key={`${tracker.row}-${tracker.col}`}

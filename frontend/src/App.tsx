@@ -37,8 +37,15 @@ export default function App() {
 
   // Atajos: F alterna órbita ↔ vuelo · L alterna etiquetas-todas.
   useEffect(() => {
+    const isEditable = (target: EventTarget | null) => {
+      const el = target as HTMLElement | null;
+      return (
+        el !== null &&
+        (el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.isContentEditable)
+      );
+    };
     const onKey = (event: KeyboardEvent) => {
-      if (event.repeat) {
+      if (event.repeat || isEditable(event.target)) {
         return;
       }
       if (event.code === "KeyF") {

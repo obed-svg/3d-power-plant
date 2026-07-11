@@ -17,6 +17,7 @@ Cache en RAM (LocMem), dos niveles por (project_id, sección):
 NADA de esto toca la base de datos (ver docs/plan.md § Persistencia).
 """
 
+import logging
 from concurrent.futures import ThreadPoolExecutor
 
 from django.conf import settings
@@ -26,7 +27,13 @@ from upstream.client import get_client
 from upstream.datetimes import fmt_data_ts, last_minutes_window, now_bogota, today_window
 from upstream.exceptions import UpstreamError
 
+logger = logging.getLogger(__name__)
+
 SECTIONS = ("tcus", "inverters", "weather", "relay", "meter", "shelter")
+
+# Mensaje genérico para bugs internos: el detalle real va al log del servidor,
+# nunca al cliente (evita filtrar clases/mensajes de excepción al browser).
+INTERNAL_ERROR_MESSAGE = "error interno inesperado"
 
 
 # --- fetchers + normalizadores ------------------------------------------------
@@ -43,6 +50,15 @@ def _latest_point(series):
         return None
     ts, value = max(points, key=lambda kv: kv[0])
     return {"time": ts, "value": value}
+
+
+def _latest_with_unit(series, unit):
+    """Último punto de la serie con su unidad — semántica única para todas
+    las secciones que reducen series a "valor actual" (clima, shelter)."""
+    latest = _latest_point(series or {})
+    if latest:
+        latest["unit"] = unit
+    return latest
 
 
 def _fetch_tcus(client, project_id):
@@ -62,17 +78,22 @@ def _fetch_weather(client, project_id):
     date_from, date_to = last_minutes_window(60)
     data = client.weather(project_id, date_from, date_to) or {}
     units = data.get("unit", {})
-    out = {}
-    for variable in ("irradiation", "temperature", "wind_speed"):
-        latest = _latest_point(data.get(variable) or {})
-        if latest:
-            latest["unit"] = units.get(variable, "")
-        out[variable] = latest
-    return out
+    return {
+        variable: _latest_with_unit(data.get(variable), units.get(variable, ""))
+        for variable in ("irradiation", "temperature", "wind_speed")
+    }
 
 
 def _fetch_relay(client, project_id):
     return client.relay(project_id)
+
+
+def _meter_point(raw):
+    """Normaliza un punto del histórico del medidor: la API documenta dicts
+    {value, unit}, pero se tolera un número plano (defensivo)."""
+    if isinstance(raw, dict):
+        return raw.get("value"), raw.get("unit")
+    return raw, None
 
 
 def _fetch_meter(client, project_id):
@@ -81,35 +102,33 @@ def _fetch_meter(client, project_id):
     if not data:
         return {"today_kwh": None, "unit": "kWh", "first": None, "last": None}
     items = sorted(data.items(), key=lambda kv: kv[0])
-    first_ts, first = items[0]
-    last_ts, last = items[-1]
+    first_ts, first_raw = items[0]
+    last_ts, last_raw = items[-1]
+    first_value, first_unit = _meter_point(first_raw)
+    last_value, last_unit = _meter_point(last_raw)
     try:
         # SUPUESTO: registro acumulado → energía de hoy = último − primero.
         # Los crudos first/last van expuestos para ajustar la fórmula si la
         # semántica real difiere, sin tocar la API ni el front.
-        today_kwh = round(float(last["value"]) - float(first["value"]), 2)
-    except (KeyError, TypeError, ValueError):
+        today_kwh = round(float(last_value) - float(first_value), 2)
+    except (TypeError, ValueError):
         today_kwh = None
     return {
         "today_kwh": today_kwh,
-        "unit": (last or {}).get("unit", "kWh"),
-        "first": {"time": first_ts, "value": (first or {}).get("value")},
-        "last": {"time": last_ts, "value": (last or {}).get("value")},
+        "unit": last_unit or first_unit or "kWh",
+        "first": {"time": first_ts, "value": first_value},
+        "last": {"time": last_ts, "value": last_value},
     }
 
 
 def _fetch_shelter(client, project_id):
     date_from, date_to = last_minutes_window(60)
     data = client.shelter(project_id, date_from, date_to) or {}
-    out = {}
-    for name, series in data.items():
-        if not isinstance(series, dict):
-            continue
-        latest = _latest_point(series)
-        if latest:
-            latest["unit"] = series.get("unit", "")
-        out[name] = latest
-    return out
+    return {
+        name: _latest_with_unit(series, series.get("unit", ""))
+        for name, series in data.items()
+        if isinstance(series, dict)
+    }
 
 
 FETCHERS = {
@@ -153,6 +172,9 @@ def get_section(client, project_id, section, use_cache=True):
     try:
         data = FETCHERS[section](client, project_id)
     except UpstreamError as exc:
+        logger.warning(
+            "Upstream caído en sección %s (proyecto %s): %s", section, project_id, exc.detail
+        )
         last_good = cache.get(_last_good_key(project_id, section)) if use_cache else None
         if last_good is not None:
             envelope = _envelope(True, True, last_good["fetched_at"], last_good["data"], exc.detail)
@@ -162,8 +184,12 @@ def get_section(client, project_id, section, use_cache=True):
             # Cachear el fallo también: no martillar un upstream caído.
             cache.set(_fresh_key(project_id, section), envelope, settings.BFF_CACHE_TTL)
         return envelope
-    except Exception as exc:  # noqa: BLE001 — una sección jamás produce un 500
-        return _envelope(False, False, None, None, f"error interno: {exc.__class__.__name__}: {exc}")
+    except Exception:  # noqa: BLE001 — una sección jamás produce un 500
+        # Detalle completo al log del servidor; al cliente solo un genérico.
+        logger.exception(
+            "Error interno agregando la sección %s (proyecto %s)", section, project_id
+        )
+        return _envelope(False, False, None, None, INTERNAL_ERROR_MESSAGE)
 
     fetched_at = fmt_data_ts(now_bogota())
     envelope = _envelope(True, False, fetched_at, data, None)
@@ -190,6 +216,11 @@ def live_snapshot(project_id, mock_fail=None):
         client.fail_sections = set(mock_fail)
         use_cache = False
 
+    # Executor POR LLAMADA a propósito: aísla las granjas entre sí (un
+    # upstream lento en una granja no agota los workers de las demás) y el
+    # costo de spawn (~µs por hilo, ≤3 veces/min por granja gracias al cache
+    # fresh) es despreciable. No "optimizar" a un pool global sin resolver
+    # esa contención.
     with ThreadPoolExecutor(max_workers=len(SECTIONS)) as pool:
         futures = {
             section: pool.submit(get_section, client, project_id, section, use_cache)

@@ -2,6 +2,7 @@ import { Html } from "@react-three/drei";
 
 import type { FarmLayout, TcuItem } from "../api/types";
 import { TUBE_HEIGHT } from "./constants";
+import { TRACKER_STATUS_LABEL, trackerStatus } from "./status";
 import { filaX, posZ } from "./layoutMath";
 
 interface TrackerLabelsProps {
@@ -22,8 +23,8 @@ export function TrackerLabels({ layout, tcuItems, tcusAvailable }: TrackerLabels
       {layout.trackers.map((tracker) => {
         const item =
           tcusAvailable && tracker.tcu_key ? tcuItems[tracker.tcu_key] : undefined;
-        const status = !item ? "unknown" : item.status === "online" ? "online" : "offline";
-        const statusLabel = !item ? "Sin datos" : item.status === "online" ? "Online" : "Offline";
+        const status = trackerStatus(item);
+        const statusLabel = TRACKER_STATUS_LABEL[status];
         return (
           <Html
             key={`label-${tracker.row}-${tracker.col}`}

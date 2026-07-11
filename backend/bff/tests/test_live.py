@@ -118,17 +118,35 @@ class AggregatorTests(TestCase):
         for section in SECTIONS:
             self.assertEqual(client.calls.get(section, 0), 1, section)
 
-    def test_internal_error_never_raises(self):
+    def test_internal_error_never_raises_and_is_generic(self):
         client = MockMonitoringClient()
 
         def boom(*args, **kwargs):
-            raise RuntimeError("bug inesperado")
+            raise RuntimeError("detalle interno secreto")
 
         client.relay = boom
         with patch("bff.aggregator.get_client", return_value=client):
             envelope = live_snapshot(1)["sections"]["relay"]
         self.assertFalse(envelope["available"])
         self.assertIn("error interno", envelope["error"])
+        # El detalle real va al log del servidor, jamás al cliente.
+        self.assertNotIn("RuntimeError", envelope["error"])
+        self.assertNotIn("secreto", envelope["error"])
+
+    def test_meter_tolerates_bare_number_history(self):
+        # Defensivo: la doc dice dicts {value, unit}, pero si llegan números
+        # planos el medidor degrada con datos en vez de "error interno".
+        client = MockMonitoringClient()
+        client.quoia_history = lambda project_id, init_date, end_date: {
+            "2026-07-11 06:00:00": 100.0,
+            "2026-07-11 10:00:00": 350.5,
+        }
+        with patch("bff.aggregator.get_client", return_value=client):
+            envelope = live_snapshot(1)["sections"]["meter"]
+        self.assertTrue(envelope["available"])
+        self.assertEqual(envelope["data"]["today_kwh"], 250.5)
+        self.assertEqual(envelope["data"]["unit"], "kWh")
+        self.assertEqual(envelope["data"]["last"]["value"], 350.5)
 
 
 @override_settings(MONITORING_MOCK=True, MONITORING_MOCK_FAIL=[])
