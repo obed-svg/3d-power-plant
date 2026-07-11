@@ -1,6 +1,17 @@
+from django.conf import settings
 from django.http import HttpResponse
 from django.shortcuts import render
 from django.template.exceptions import TemplateDoesNotExist
+
+
+def _allow_embedding(response):
+    """Permite incrustar el visor en iframes de los orígenes configurados
+    (EMBED_FRAME_ANCESTORS) — p. ej. Solarview. Sin config, framing negado."""
+    if settings.EMBED_FRAME_ANCESTORS:
+        ancestors = " ".join(settings.EMBED_FRAME_ANCESTORS)
+        response["Content-Security-Policy"] = f"frame-ancestors 'self' {ancestors}"
+        response.xframe_options_exempt = True
+    return response
 
 NO_BUILD_MESSAGE = """<!doctype html>
 <html lang="es"><head><meta charset="utf-8"><title>Visor 3D</title></head>
@@ -19,6 +30,6 @@ NO_BUILD_MESSAGE = """<!doctype html>
 def spa(request):
     """Index del SPA compilado; si no hay build, instrucciones en vez de 500."""
     try:
-        return render(request, "index.html")
+        return _allow_embedding(render(request, "index.html"))
     except TemplateDoesNotExist:
         return HttpResponse(NO_BUILD_MESSAGE, status=501)

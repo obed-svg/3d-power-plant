@@ -13,7 +13,7 @@ import { SunSky } from "./scene/SunSky";
 import { Vegetation } from "./scene/Vegetation";
 import { COLORS } from "./scene/constants";
 import { arrayExtents } from "./scene/layoutMath";
-import { useUiStore } from "./state/uiStore";
+import { DEEP_LINK, useUiStore } from "./state/uiStore";
 
 /**
  * Shell del visor: carga granjas + layout y renderiza la escena.
@@ -31,11 +31,17 @@ export default function App() {
   const farmsQuery = useFarms();
   const farms = farmsQuery.data?.farms ?? [];
 
-  // Selecciona la primera granja activa al cargar (las tabs llegan en F6).
+  // Granja inicial: deep-link (?farm=slug o ?project=<id upstream>, como los
+  // ids de Solarview) o, en su defecto, la primera activa.
   useEffect(() => {
-    if (activeFarm === null && farms.length > 0) {
-      setActiveFarm(farms[0].slug);
+    if (activeFarm !== null || farms.length === 0) {
+      return;
     }
+    const wanted =
+      farms.find((farm) => farm.slug === DEEP_LINK.farmSlug) ??
+      farms.find((farm) => farm.upstream_project_id === DEEP_LINK.projectId) ??
+      farms[0];
+    setActiveFarm(wanted.slug);
   }, [activeFarm, farms, setActiveFarm]);
 
   // Atajos: F alterna órbita ↔ vuelo · L alterna etiquetas-todas.

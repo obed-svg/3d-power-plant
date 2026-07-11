@@ -161,6 +161,22 @@ MONITORING_MOCK_FAIL = env_list("MONITORING_MOCK_FAIL")
 MONITORING_TIMEOUT_CONNECT = float(os.environ.get("MONITORING_TIMEOUT_CONNECT", "3.05"))
 MONITORING_TIMEOUT_READ = float(os.environ.get("MONITORING_TIMEOUT_READ", "8"))
 
+# --- Integración con Solarview (iframe) ------------------------------------------
+# Orígenes autorizados a incrustar el visor en un <iframe>, separados por coma
+# (ej. "https://solarview.solenium.co"). Vacío = no se permite framing (default
+# seguro). Con subdominios del MISMO dominio registrable (p. ej. ambos bajo
+# solenium.co) las cookies SameSite=Lax funcionan en el iframe sin más cambios;
+# EMBED_CROSS_SITE=1 solo hace falta si el anfitrión es otro dominio (exige
+# HTTPS: marca las cookies Secure + SameSite=None).
+
+EMBED_FRAME_ANCESTORS = env_list("EMBED_FRAME_ANCESTORS")
+
+if env_bool("EMBED_CROSS_SITE", default=False):
+    SESSION_COOKIE_SAMESITE = "None"
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SAMESITE = "None"
+    CSRF_COOKIE_SECURE = True
+
 # --- BFF / visor ----------------------------------------------------------------
 
 # TTL del cache fresh por sección (segundos).

@@ -2,6 +2,19 @@ import { create } from "zustand";
 
 export type ControlsMode = "orbit" | "fly";
 
+/**
+ * Parámetros de integración (leídos una vez de la URL):
+ * - ?farm=<slug> o ?project=<id upstream> → abre esa granja directo
+ *   (deep-link desde Solarview, que usa el id del proyecto en sus URLs).
+ * - ?embed=1 → modo incrustado: sin título ni pestañas (iframe).
+ */
+const params = new URLSearchParams(window.location.search);
+export const DEEP_LINK = {
+  farmSlug: params.get("farm"),
+  projectId: params.get("project") ? Number(params.get("project")) : null,
+  embed: params.get("embed") === "1",
+};
+
 export type HoverTarget =
   | { kind: "tracker"; tcuKey: string; row: number; col: number }
   | { kind: "inverter"; row: number; upstreamId: number | null; name: string }

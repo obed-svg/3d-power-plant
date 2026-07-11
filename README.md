@@ -143,6 +143,37 @@ cd frontend && npm run build                    # typecheck + build
 | `Esc` | Soltar el mouse (vuelo) |
 | `L` | Etiquetas de todas las TCUs |
 
+## Integración con Solarview
+
+El visor está listo para colgarse de Solarview sin tocar su repositorio más
+que con un link o un iframe (una línea para su equipo):
+
+**Deep-links** — abrir una granja directo, usando el mismo id de proyecto que
+Solarview usa en sus URLs (`/minigranjas/175` → `?project=175`):
+
+```
+https://<visor>/?project=175          # por id de proyecto upstream
+https://<visor>/?farm=paso-norte      # o por slug
+```
+
+**Modo embed** — `&embed=1` oculta título y pestañas (la plataforma anfitriona
+ya da ese contexto), ideal para una pestaña "Visor 3D" con iframe:
+
+```html
+<iframe src="https://<visor>/?project=175&embed=1"
+        style="width:100%; height:70vh; border:0" allow="pointer-lock"></iframe>
+```
+
+Requisitos del lado del visor (env):
+
+- `EMBED_FRAME_ANCESTORS=https://solarview.solenium.co` — autoriza el framing
+  (sin esto, negado por defecto).
+- Si el visor vive bajo `*.solenium.co`, las cookies de sesión funcionan en el
+  iframe tal cual (same-site). Solo con un dominio distinto: `EMBED_CROSS_SITE=1`
+  (exige HTTPS).
+- El usuario necesita sesión en el visor (login de Django); con login delegado
+  a Solarverso (pendiente de su endpoint), la experiencia queda unificada.
+
 ## Desarrollo por loops
 
 El proyecto se construyó de forma iterativa con `/loop` de Claude Code:

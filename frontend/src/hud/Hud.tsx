@@ -1,5 +1,5 @@
 import type { FarmSummary, LiveResponse, SectionKey } from "../api/types";
-import { useUiStore } from "../state/uiStore";
+import { DEEP_LINK, useUiStore } from "../state/uiStore";
 import { STR } from "./strings";
 
 interface HudProps {
@@ -35,20 +35,25 @@ function TopBar({ farms }: { farms: FarmSummary[] }) {
 
   return (
     <div className="hud-topbar">
-      <h1 className="hud-title">{STR.appTitle}</h1>
+      {/* Modo embed (iframe en Solarview): sin título ni pestañas — la
+          plataforma anfitriona ya provee ese contexto. */}
+      {!DEEP_LINK.embed && <h1 className="hud-title">{STR.appTitle}</h1>}
 
-      <nav className="farm-tabs">
-        {farms.map((farm) => (
-          <button
-            key={farm.slug}
-            type="button"
-            className={`farm-tab${farm.slug === activeFarm ? " farm-tab-active" : ""}`}
-            onClick={() => setActiveFarm(farm.slug)}
-          >
-            {farm.name}
-          </button>
-        ))}
-      </nav>
+      {!DEEP_LINK.embed && (
+        <nav className="farm-tabs">
+          {farms.map((farm) => (
+            <button
+              key={farm.slug}
+              type="button"
+              className={`farm-tab${farm.slug === activeFarm ? " farm-tab-active" : ""}`}
+              onClick={() => setActiveFarm(farm.slug)}
+            >
+              {farm.name}
+            </button>
+          ))}
+        </nav>
+      )}
+      {DEEP_LINK.embed && <span className="farm-tabs" />}
 
       <div className="hud-toggles">
         <button

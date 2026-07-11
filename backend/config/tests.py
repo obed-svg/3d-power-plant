@@ -1,5 +1,26 @@
 from django.contrib.auth.models import User
-from django.test import TestCase
+from django.test import TestCase, override_settings
+
+
+class EmbedHeadersTests(TestCase):
+    def setUp(self):
+        self.user = User.objects.create_user("viewer", "v@x.co", "clave")
+        self.client.force_login(self.user)
+
+    def test_framing_denied_by_default(self):
+        response = self.client.get("/")
+        self.assertNotIn("Content-Security-Policy", response.headers)
+        # El middleware de clickjacking mantiene el default (DENY).
+        self.assertEqual(response.headers.get("X-Frame-Options"), "DENY")
+
+    @override_settings(EMBED_FRAME_ANCESTORS=["https://solarview.solenium.co"])
+    def test_framing_allowed_for_configured_origin(self):
+        response = self.client.get("/")
+        self.assertEqual(
+            response.headers.get("Content-Security-Policy"),
+            "frame-ancestors 'self' https://solarview.solenium.co",
+        )
+        self.assertNotIn("X-Frame-Options", response.headers)
 
 
 class SpaRoutingTests(TestCase):
