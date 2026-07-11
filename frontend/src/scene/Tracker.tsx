@@ -131,22 +131,40 @@ interface PanelSlabProps {
   emissiveIntensity: number;
 }
 
+// Índices de material de boxGeometry: [+X, -X, +Y, -Y, +Z, -Z].
+const GLASS_FACE = 2; // +Y: la cara que sigue al sol (el tracker la orienta)
+const BACK_FACES = [0, 1, 3, 4, 5];
+
 /** Slab de paneles: material/geometría en un ÚNICO lugar (1P y 2P lo reusan). */
 function PanelSlab({ x, width, color, emissive, emissiveIntensity }: PanelSlabProps) {
   const panelEnv = useEnvStore((state) => state.panelEnv);
   return (
     <mesh position={[x, PANEL_THICKNESS, 0]} castShadow>
       <boxGeometry args={[width, PANEL_THICKNESS, TRACKER_LENGTH]} />
-      {/* Vidrio fotovoltaico: clearcoat para el destello del sol y env map
-          del cielo (solo paneles — ver envStore) para el reflejo. */}
+      {/* Dorso y cantos: backsheet opaco — el lado que NO mira al sol no
+          refleja nada y conserva el color oscuro. */}
+      {BACK_FACES.map((face) => (
+        <meshStandardMaterial
+          key={face}
+          attach={`material-${face}`}
+          color={color}
+          roughness={0.85}
+          metalness={0.05}
+          emissive={emissive}
+          emissiveIntensity={emissiveIntensity}
+        />
+      ))}
+      {/* Cara superior: vidrio fotovoltaico con reflejo sutil del cielo y
+          destello del sol (env map de SunSky, solo paneles). */}
       <meshPhysicalMaterial
+        attach={`material-${GLASS_FACE}`}
         color={color}
-        roughness={0.35}
-        metalness={0.1}
-        clearcoat={1}
-        clearcoatRoughness={0.18}
+        roughness={0.4}
+        metalness={0.08}
+        clearcoat={0.6}
+        clearcoatRoughness={0.3}
         envMap={panelEnv ?? undefined}
-        envMapIntensity={0.55}
+        envMapIntensity={0.25}
         emissive={emissive}
         emissiveIntensity={emissiveIntensity}
       />
