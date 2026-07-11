@@ -1,0 +1,24 @@
+{
+  "permissions": {
+    "deny": [
+      "Read(./backend/.env)",
+      "Edit(./backend/.env)",
+      "Write(./backend/.env)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Read|Edit|Write|NotebookEdit|Grep|Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/protect_env.py\"",
+            "timeout": 10,
+            "statusMessage": "Verificando protección de secretos (.env)"
+          }
+        ]
+      }
+    ]
+  }
+}

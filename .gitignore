@@ -23,6 +23,10 @@ node_modules/
 frontend/dist/
 frontend/.vite/
 
+# Claude Code (config compartida SÍ se commitea; estado local no)
+.claude/*.lock
+.claude/settings.local.json
+
 # Editors / OS
 .vscode/
 .idea/
