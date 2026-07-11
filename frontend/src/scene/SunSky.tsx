@@ -14,10 +14,10 @@ function makeSunTexture(): THREE.CanvasTexture {
   canvas.height = size;
   const ctx = canvas.getContext("2d") as CanvasRenderingContext2D;
   const gradient = ctx.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
-  gradient.addColorStop(0.0, "rgba(255, 255, 245, 1)");
-  gradient.addColorStop(0.18, "rgba(255, 250, 225, 1)"); // núcleo: círculo definido
-  gradient.addColorStop(0.24, "rgba(255, 235, 180, 0.55)");
-  gradient.addColorStop(0.5, "rgba(255, 215, 140, 0.12)"); // halo
+  gradient.addColorStop(0.0, "rgba(255, 255, 250, 1)");
+  gradient.addColorStop(0.26, "rgba(255, 248, 215, 1)"); // núcleo: círculo definido
+  gradient.addColorStop(0.34, "rgba(255, 232, 170, 0.6)");
+  gradient.addColorStop(0.55, "rgba(255, 214, 140, 0.15)"); // halo
   gradient.addColorStop(1.0, "rgba(255, 200, 120, 0)");
   ctx.fillStyle = gradient;
   ctx.fillRect(0, 0, size, size);
@@ -27,7 +27,7 @@ function makeSunTexture(): THREE.CanvasTexture {
 }
 
 const SUN_DISTANCE = 750; // dentro de la esfera del Sky; la niebla no lo toca (fog: false)
-const SUN_SCALE = 90; // núcleo ≈ 3° aparentes: estilizado para que se VEA
+const SUN_SCALE = 135; // núcleo ≈ 5° aparentes: estilizado para que se VEA
 
 /**
  * Sol en su posición "real" según la hora local (Bogotá para los operadores):
@@ -130,14 +130,20 @@ export function SunSky() {
       <Sky
         sunPosition={sun.position}
         turbidity={sun.isDay ? 3 : 8}
-        rayleigh={sun.position[1] < 0.25 ? 2.5 : 0.8}
+        rayleigh={sun.position[1] < 0.25 ? 1.3 : 0.8}
         mieCoefficient={0.002}
         mieDirectionalG={0.92}
       />
       {/* Disco solar explícito: el shader del Sky solo da un resplandor
           difuso; este sprite garantiza el círculo visible en la posición
-          exacta del sol. Aditivo, sin niebla, ocluido por la escena. */}
-      <sprite position={discPosition} scale={[SUN_SCALE, SUN_SCALE, 1]} visible={sun.isDay}>
+          exacta del sol. Aditivo, sin niebla, ocluido por la escena y
+          excluido del raycast (no interfiere con hover/crosshair). */}
+      <sprite
+        position={discPosition}
+        scale={[SUN_SCALE, SUN_SCALE, 1]}
+        visible={sun.isDay}
+        raycast={() => null}
+      >
         <spriteMaterial
           map={sunTexture}
           transparent
