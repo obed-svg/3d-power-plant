@@ -6,6 +6,29 @@ import { Sky as SkyImpl } from "three/examples/jsm/objects/Sky.js";
 
 import { useEnvStore } from "./envStore";
 
+/** Textura del disco solar: núcleo sólido + halo suave (gradiente radial). */
+function makeSunTexture(): THREE.CanvasTexture {
+  const size = 256;
+  const canvas = document.createElement("canvas");
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext("2d") as CanvasRenderingContext2D;
+  const gradient = ctx.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
+  gradient.addColorStop(0.0, "rgba(255, 255, 245, 1)");
+  gradient.addColorStop(0.18, "rgba(255, 250, 225, 1)"); // núcleo: círculo definido
+  gradient.addColorStop(0.24, "rgba(255, 235, 180, 0.55)");
+  gradient.addColorStop(0.5, "rgba(255, 215, 140, 0.12)"); // halo
+  gradient.addColorStop(1.0, "rgba(255, 200, 120, 0)");
+  ctx.fillStyle = gradient;
+  ctx.fillRect(0, 0, size, size);
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  return texture;
+}
+
+const SUN_DISTANCE = 750; // dentro de la esfera del Sky; la niebla no lo toca (fog: false)
+const SUN_SCALE = 90; // núcleo ≈ 3° aparentes: estilizado para que se VEA
+
 /**
  * Sol en su posición "real" según la hora local (Bogotá para los operadores):
  * amanece por el ESTE (+X, el mismo lado hacia el que miran los paneles en la
@@ -52,6 +75,7 @@ export function computeSun(date: Date): SunState {
 
 export function SunSky() {
   const [now, setNow] = useState(() => new Date());
+  const sunTexture = useMemo(makeSunTexture, []);
 
   // El sol se mueve: recalcular cada minuto basta (0.25°/min).
   useEffect(() => {
@@ -94,15 +118,35 @@ export function SunSky() {
     };
   }, [gl, sun, setPanelEnv]);
 
+  const sunLength = Math.hypot(...sun.position) || 1;
+  const discPosition: [number, number, number] = [
+    (sun.position[0] / sunLength) * SUN_DISTANCE,
+    (sun.position[1] / sunLength) * SUN_DISTANCE,
+    (sun.position[2] / sunLength) * SUN_DISTANCE,
+  ];
+
   return (
     <>
       <Sky
         sunPosition={sun.position}
-        turbidity={sun.isDay ? 4 : 8}
+        turbidity={sun.isDay ? 3 : 8}
         rayleigh={sun.position[1] < 0.25 ? 2.5 : 0.8}
-        mieCoefficient={0.004}
-        mieDirectionalG={0.85}
+        mieCoefficient={0.002}
+        mieDirectionalG={0.92}
       />
+      {/* Disco solar explícito: el shader del Sky solo da un resplandor
+          difuso; este sprite garantiza el círculo visible en la posición
+          exacta del sol. Aditivo, sin niebla, ocluido por la escena. */}
+      <sprite position={discPosition} scale={[SUN_SCALE, SUN_SCALE, 1]} visible={sun.isDay}>
+        <spriteMaterial
+          map={sunTexture}
+          transparent
+          depthWrite={false}
+          fog={false}
+          blending={THREE.AdditiveBlending}
+          toneMapped={false}
+        />
+      </sprite>
       <ambientLight intensity={sun.ambientIntensity} />
       {/* Rebote del cielo/suelo: exteriores sin zonas negras */}
       <hemisphereLight
