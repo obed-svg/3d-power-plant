@@ -398,6 +398,294 @@ body {
   box-shadow: 0 2px 10px rgba(0, 0, 0, 0.4);
 }
 
+/* --- editor de distribución (drawer derecho) --- */
+
+.layout-editor {
+  position: absolute;
+  top: 3.2rem;
+  right: 0;
+  bottom: 3rem;
+  width: 340px;
+  max-width: 92vw;
+  z-index: 30;
+  background: rgba(13, 23, 38, 0.95);
+  border: 1px solid #2d4257;
+  border-right: none;
+  border-radius: 10px 0 0 10px;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.45);
+  overflow-y: auto;
+  overflow-x: hidden;
+  pointer-events: auto;
+  font-size: 0.78rem;
+}
+
+.editor-head {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.55rem 0.75rem;
+  background: rgba(13, 23, 38, 0.97);
+  border-bottom: 1px solid #2d4257;
+}
+
+.editor-title {
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #7dd3fc;
+}
+
+.editor-close {
+  background: none;
+  border: none;
+  color: #94a3b8;
+  font-size: 0.95rem;
+  line-height: 1;
+  padding: 0.15rem 0.35rem;
+  border-radius: 5px;
+  cursor: pointer;
+}
+
+.editor-close:hover {
+  color: #fff;
+  background: rgba(59, 130, 246, 0.25);
+}
+
+/* controles e inputs compactos, coherentes con el HUD */
+
+.layout-editor input,
+.layout-editor select {
+  background: #0f1a2b;
+  border: 1px solid #26374d;
+  color: #e5e7eb;
+  border-radius: 6px;
+  padding: 0.22rem 0.35rem;
+  font-size: 0.75rem;
+  font-family: inherit;
+  width: 100%;
+  min-width: 0;
+}
+
+.layout-editor input:focus,
+.layout-editor select:focus {
+  outline: none;
+  border-color: #3b82f6;
+}
+
+.layout-editor input[type="checkbox"] {
+  width: auto;
+  accent-color: #1d4ed8;
+}
+
+.editor-grid {
+  display: flex;
+  gap: 0.5rem;
+  padding: 0.6rem 0.75rem;
+  border-bottom: 1px solid #1f3042;
+}
+
+.editor-field {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  min-width: 0;
+}
+
+.editor-field span {
+  font-size: 0.6rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #64748b;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.editor-note {
+  padding: 0.45rem 0.75rem 0;
+  color: #94a3b8;
+}
+
+.editor-note-warn {
+  color: #fbbf24;
+}
+
+/* tarjetas de fila */
+
+.editor-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  padding: 0.6rem 0.75rem;
+}
+
+.editor-row {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  background: rgba(15, 26, 43, 0.7);
+  border: 1px solid #1f3042;
+  border-radius: 8px;
+  padding: 0.45rem 0.55rem;
+}
+
+.editor-row-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.editor-row-title {
+  font-weight: 700;
+  color: #cbd5e1;
+  white-space: nowrap;
+}
+
+.editor-cells {
+  display: flex;
+  gap: 0.25rem;
+}
+
+.editor-cell {
+  width: 2.5rem;
+  height: 1.55rem;
+  background: rgba(15, 23, 42, 0.72);
+  border: 1px dashed #26374d;
+  border-radius: 5px;
+  color: #64748b;
+  font-size: 0.7rem;
+  font-weight: 700;
+  cursor: pointer;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.editor-cell:hover {
+  border-color: #3b82f6;
+  color: #cbd5e1;
+}
+
+.editor-cell-on {
+  border-style: solid;
+  border-color: #3b82f6;
+  background: rgba(29, 78, 216, 0.35);
+  color: #e2e8f0;
+}
+
+.editor-cell-config {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.editor-cell-pos {
+  min-width: 1.5rem;
+  font-weight: 700;
+  color: #64748b;
+}
+
+.layout-editor .editor-select-panel {
+  flex: none;
+  width: 4.2rem;
+}
+
+.editor-select-tcu,
+.editor-input-tcu {
+  flex: 1;
+}
+
+/* inversor por fila */
+
+.editor-inverter {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  border-top: 1px dashed #1f3042;
+  padding-top: 0.35rem;
+}
+
+.editor-inverter-check {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  color: #cbd5e1;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.editor-select-inverter,
+.editor-input-inverter {
+  flex: 1;
+}
+
+/* pie: guardar + estado */
+
+.editor-foot {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 0.55rem 0.75rem;
+  background: rgba(13, 23, 38, 0.97);
+  border-top: 1px solid #2d4257;
+}
+
+.editor-foot-row {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.editor-save {
+  background: #1d4ed8;
+  border: 1px solid #3b82f6;
+  color: #fff;
+  font-size: 0.78rem;
+  font-weight: 700;
+  padding: 0.32rem 1rem;
+  border-radius: 7px;
+  cursor: pointer;
+}
+
+.editor-save:hover:not(:disabled) {
+  background: #2563eb;
+}
+
+.editor-save:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.editor-saved {
+  color: #22c55e;
+  font-weight: 700;
+}
+
+.editor-dirty {
+  color: #fbbf24;
+  font-weight: 600;
+}
+
+.editor-errors {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  color: #fca5a5;
+  font-weight: 600;
+}
+
 /* --- overlay del modo vuelo (deja pasar el clic para el pointer lock) --- */
 
 .fly-overlay {

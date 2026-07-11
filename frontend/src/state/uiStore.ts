@@ -30,6 +30,8 @@ interface UiState {
   flyLocked: boolean;
   labelsAll: boolean;
   hovered: HoverTarget | null;
+  /** true con el editor de distribución (drawer derecho) abierto. */
+  editorOpen: boolean;
   /** Incrementa para re-encuadrar la cámara (tecla R). */
   resetNonce: number;
   setActiveFarm: (slug: string) => void;
@@ -38,6 +40,8 @@ interface UiState {
   setFlyLocked: (locked: boolean) => void;
   toggleLabelsAll: () => void;
   setHovered: (target: HoverTarget | null) => void;
+  toggleEditor: () => void;
+  closeEditor: () => void;
   resetView: () => void;
 }
 
@@ -47,8 +51,10 @@ export const useUiStore = create<UiState>((set) => ({
   flyLocked: false,
   labelsAll: false,
   hovered: null,
+  editorOpen: false,
   resetNonce: 0,
-  setActiveFarm: (slug) => set({ activeFarm: slug, hovered: null }),
+  // Cambiar de granja cierra el editor: su borrador pertenece a la anterior.
+  setActiveFarm: (slug) => set({ activeFarm: slug, hovered: null, editorOpen: false }),
   setControlsMode: (mode) => set({ controlsMode: mode, flyLocked: false }),
   toggleControlsMode: () =>
     set((state) => ({
@@ -59,6 +65,8 @@ export const useUiStore = create<UiState>((set) => ({
   setFlyLocked: (locked) => set(locked ? { flyLocked: true } : { flyLocked: false, hovered: null }),
   toggleLabelsAll: () => set((state) => ({ labelsAll: !state.labelsAll })),
   setHovered: (target) => set({ hovered: target }),
+  toggleEditor: () => set((state) => ({ editorOpen: !state.editorOpen })),
+  closeEditor: () => set({ editorOpen: false }),
   // Vuelve a órbita y dispara el re-encuadre del CameraFramer.
   resetView: () =>
     set((state) => ({

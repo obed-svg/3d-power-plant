@@ -5,11 +5,13 @@ from django.http import HttpResponseNotAllowed, JsonResponse
 from django.shortcuts import get_object_or_404, render
 from django.urls import path, reverse
 
-from upstream.client import get_client
-from upstream.exceptions import UpstreamError
-
 from .forms import FarmForm
-from .layout import LayoutValidationError, serialize_layout, sync_layout
+from .layout import (
+    LayoutValidationError,
+    serialize_layout,
+    sync_layout,
+    upstream_layout_options,
+)
 from .models import Farm, Inverter, Tracker
 
 
@@ -92,37 +94,10 @@ class FarmAdmin(admin.ModelAdmin):
         editor cae a inputs de texto libre — nunca se rompe.
         """
         farm = get_object_or_404(Farm, pk=farm_id)
-        client = get_client()
-
-        try:
-            status = client.tcu_status(farm.upstream_project_id)
-            keys = [
-                {"key": key, "status": value.get("status", "")}
-                for key, value in sorted(
-                    status.get("tcus", {}).items(), key=lambda kv: (len(kv[0]), kv[0])
-                )
-            ]
-            tcu_options = {"available": True, "keys": keys, "error": None}
-        except UpstreamError as exc:
-            tcu_options = {"available": False, "keys": [], "error": exc.detail}
-
-        try:
-            items = client.inverters(farm.upstream_project_id)
-            inverter_options = {
-                "available": True,
-                "items": [
-                    {"id": item["id"], "dev_name": item.get("dev_name", "")} for item in items
-                ],
-                "error": None,
-            }
-        except UpstreamError as exc:
-            inverter_options = {"available": False, "items": [], "error": exc.detail}
-
         return JsonResponse(
             {
                 "layout": serialize_layout(farm),
-                "tcu_options": tcu_options,
-                "inverter_options": inverter_options,
+                **upstream_layout_options(farm.upstream_project_id),
             }
         )
 

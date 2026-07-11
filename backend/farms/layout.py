@@ -9,6 +9,9 @@ tonto y re-renderiza lo que reciba.
 
 from django.db import transaction
 
+from upstream.client import get_client
+from upstream.exceptions import UpstreamError
+
 from .models import Farm, Inverter, Tracker
 
 MAX_GRID = 50
@@ -46,6 +49,42 @@ def serialize_layout(farm: Farm) -> dict:
             for i in farm.inverters.order_by("row")
         ],
     }
+
+
+def upstream_layout_options(project_id: int) -> dict:
+    """Opciones vivas del upstream (claves TCU e inversores) para el editor.
+
+    Si el upstream falla, cada bloque degrada a available:false y el editor
+    cae a inputs de texto libre — esta función jamás lanza UpstreamError.
+    La comparten el admin (layout_data_view) y el BFF (farm_layout_options).
+    """
+    client = get_client()
+
+    try:
+        status = client.tcu_status(project_id)
+        keys = [
+            {"key": key, "status": value.get("status", "")}
+            for key, value in sorted(
+                status.get("tcus", {}).items(), key=lambda kv: (len(kv[0]), kv[0])
+            )
+        ]
+        tcu_options = {"available": True, "keys": keys, "error": None}
+    except UpstreamError as exc:
+        tcu_options = {"available": False, "keys": [], "error": exc.detail}
+
+    try:
+        items = client.inverters(project_id)
+        inverter_options = {
+            "available": True,
+            "items": [
+                {"id": item["id"], "dev_name": item.get("dev_name", "")} for item in items
+            ],
+            "error": None,
+        }
+    except UpstreamError as exc:
+        inverter_options = {"available": False, "items": [], "error": exc.detail}
+
+    return {"tcu_options": tcu_options, "inverter_options": inverter_options}
 
 
 def _as_int(value, label, errors, minimum=1, maximum=None):

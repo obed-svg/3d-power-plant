@@ -1,5 +1,6 @@
 import type { FarmSummary, LiveResponse, SectionKey } from "../api/types";
 import { DEEP_LINK, useUiStore } from "../state/uiStore";
+import { LayoutEditor } from "./LayoutEditor";
 import { STR } from "./strings";
 
 interface HudProps {
@@ -16,6 +17,7 @@ export function Hud({ farms, live }: HudProps) {
       <SummaryCards live={live} />
       <SourceChips live={live} />
       <Legend />
+      <LayoutEditor />
       <div className="hud-hint">
         {controlsMode === "orbit" ? STR.hintOrbit : STR.hintFly}
       </div>
@@ -32,6 +34,8 @@ function TopBar({ farms }: { farms: FarmSummary[] }) {
   const toggleLabelsAll = useUiStore((state) => state.toggleLabelsAll);
   const controlsMode = useUiStore((state) => state.controlsMode);
   const toggleControlsMode = useUiStore((state) => state.toggleControlsMode);
+  const editorOpen = useUiStore((state) => state.editorOpen);
+  const toggleEditor = useUiStore((state) => state.toggleEditor);
 
   return (
     <div className="hud-topbar">
@@ -69,6 +73,13 @@ function TopBar({ farms }: { farms: FarmSummary[] }) {
           onClick={toggleControlsMode}
         >
           {controlsMode === "fly" ? STR.orbitToggle : STR.flyToggle}
+        </button>
+        <button
+          type="button"
+          className={`hud-toggle${editorOpen ? " hud-toggle-on" : ""}`}
+          onClick={toggleEditor}
+        >
+          {STR.editor.toggle}
         </button>
       </div>
     </div>

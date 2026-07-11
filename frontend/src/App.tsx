@@ -50,7 +50,10 @@ export default function App() {
       const el = target as HTMLElement | null;
       return (
         el !== null &&
-        (el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.isContentEditable)
+        (el.tagName === "INPUT" ||
+          el.tagName === "TEXTAREA" ||
+          el.tagName === "SELECT" ||
+          el.isContentEditable)
       );
     };
     const onKey = (event: KeyboardEvent) => {

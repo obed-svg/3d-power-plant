@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 
-import { fetchFarms, fetchLayout, fetchLive } from "./client";
+import { fetchFarms, fetchLayout, fetchLayoutOptions, fetchLive } from "./client";
 
 export function useFarms() {
   return useQuery({
@@ -17,6 +17,17 @@ export function useLayout(slug: string | null) {
     queryFn: () => fetchLayout(slug as string),
     enabled: slug !== null,
     staleTime: Infinity, // el layout solo cambia desde el admin
+    retry: 1,
+  });
+}
+
+/** Opciones (TCUs/inversores) para el editor: solo se piden con el panel abierto. */
+export function useLayoutOptions(slug: string | null, enabled: boolean) {
+  return useQuery({
+    queryKey: ["layout-options", slug],
+    queryFn: () => fetchLayoutOptions(slug as string),
+    enabled: enabled && slug !== null,
+    staleTime: 60_000,
     retry: 1,
   });
 }

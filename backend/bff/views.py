@@ -1,22 +1,33 @@
 """
-BFF del visor 3D: endpoints JSON de solo lectura consumidos por el SPA.
+BFF del visor 3D: endpoints JSON consumidos por el SPA.
 
 Todo requiere sesión de Django (login_required). La configuración de escena
 sale de la DB; los datos vivos (B8) se agregan del upstream sin persistirse.
+El editor de layout del visor escribe vía POST /farms/<slug>/layout/ (con
+CSRF estándar de Django — la cookie la siembra farms_list).
 """
+
+import json
 
 from django.conf import settings
 from django.contrib.auth.decorators import login_required
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404
+from django.views.decorators.csrf import ensure_csrf_cookie
 
-from farms.layout import serialize_layout
+from farms.layout import (
+    LayoutValidationError,
+    serialize_layout,
+    sync_layout,
+    upstream_layout_options,
+)
 from farms.models import Farm
 
 from .aggregator import live_snapshot
 
 
 @login_required
+@ensure_csrf_cookie  # siembra csrftoken para que el SPA pueda hacer POST
 def farms_list(request):
     """Granjas activas para las pestañas del visor + cadencia de polling."""
     farms = [
@@ -34,9 +45,33 @@ def farms_list(request):
 
 @login_required
 def farm_layout(request, slug):
-    """Configuración estática de la escena (sin llamadas al upstream)."""
+    """GET: configuración estática de la escena (sin llamadas al upstream).
+
+    POST: guarda el layout completo desde el editor del visor (replace
+    canónico vía sync_layout, mismo contrato que layout_save del admin).
+    """
     farm = get_object_or_404(Farm, slug=slug, is_active=True)
+    if request.method == "POST":
+        try:
+            payload = json.loads(request.body or b"{}")
+        except ValueError:
+            return JsonResponse({"ok": False, "errors": ["JSON inválido."]}, status=400)
+        try:
+            layout = sync_layout(farm, payload)
+        except LayoutValidationError as exc:
+            return JsonResponse({"ok": False, "errors": exc.errors}, status=400)
+        return JsonResponse({"ok": True, "layout": layout})
     return JsonResponse(serialize_layout(farm))
+
+
+@login_required
+def farm_layout_options(request, slug):
+    """Opciones vivas del upstream (TCUs e inversores) para el editor.
+
+    Degrada con available:false si el upstream falla — jamás responde 500.
+    """
+    farm = get_object_or_404(Farm, slug=slug, is_active=True)
+    return JsonResponse(upstream_layout_options(farm.upstream_project_id))
 
 
 @login_required

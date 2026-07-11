@@ -46,6 +46,57 @@ export interface FarmLayout {
   inverters: LayoutInverter[];
 }
 
+// --- /api/farms/<slug>/layout-options/ -----------------------------------------
+
+export interface TcuOption {
+  key: string;
+  status: string;
+}
+
+export interface InverterOption {
+  id: number;
+  dev_name: string;
+}
+
+export interface LayoutOptions {
+  tcu_options: {
+    available: boolean;
+    keys: TcuOption[];
+    error: string | null;
+  };
+  inverter_options: {
+    available: boolean;
+    items: InverterOption[];
+    error: string | null;
+  };
+}
+
+// --- POST /api/farms/<slug>/layout/ ----------------------------------------------
+
+export interface LayoutSaveTracker {
+  row: number;
+  col: number;
+  tcu_key: string;
+  panel_type: "" | PanelType; // "" = hereda default_panel_type
+}
+
+export interface LayoutSaveInverter {
+  row: number;
+  upstream_inverter_id: number | null;
+  name: string;
+}
+
+export interface LayoutSavePayload {
+  grid: { rows: number; cols: number };
+  default_panel_type: PanelType;
+  trackers: LayoutSaveTracker[];
+  inverters: LayoutSaveInverter[];
+}
+
+export type LayoutSaveResponse =
+  | { ok: true; layout: FarmLayout }
+  | { ok: false; errors: string[] };
+
 // --- /api/farms/<slug>/live/ ---------------------------------------------------
 
 export interface SectionEnvelope<T> {
