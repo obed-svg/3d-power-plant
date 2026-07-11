@@ -11,17 +11,28 @@ Las granjas que YA existen (mismo upstream_project_id) se saltan sin tocarlas:
 la configuración del usuario es sagrada. Proyectos sin TCUs se reportan y se
 omiten — no son un fallo del comando (exit code 0).
 
-Uso: ./manage.py sync_farms   (ideal con MONITORING_MOCK=1 para probar)
+Modos adicionales:
+- --estimate: para proyectos SIN tcu_status (p. ej. comunicaciones caídas en
+  campo), estima la cantidad de trackers desde project_detail.panel_quantity
+  con MONITORING_PANELS_PER_TRACKER (≈110, medido contra La Paz Verso 109.9 y
+  Paso Norte 109.8) y crea la granja con trackers SIN clave TCU (grises en el
+  visor hasta que vuelvan los datos).
+- --assign-keys: para granjas existentes cuyos trackers están TODOS sin clave
+  (creadas con --estimate), si tcu_status ya responde y la cantidad coincide,
+  asigna las claves en orden natural. Solo rellena vacíos; jamás sobreescribe.
+
+Uso: ./manage.py sync_farms [--estimate] [--assign-keys]
 """
 
 import math
 
+from django.conf import settings
 from django.core.management.base import BaseCommand
 from django.db.models import Max
 from django.utils.text import slugify
 
 from farms.layout import LayoutValidationError, sync_layout
-from farms.models import Farm
+from farms.models import Farm, Tracker
 from upstream.client import get_client
 from upstream.exceptions import UpstreamError
 
@@ -78,6 +89,24 @@ class Command(BaseCommand):
         "Las granjas existentes NO se modifican."
     )
 
+    def add_arguments(self, parser):
+        parser.add_argument(
+            "--estimate",
+            action="store_true",
+            help=(
+                "Crear también granjas para proyectos sin tcu_status, estimando "
+                "los trackers desde panel_quantity (quedan sin clave TCU)."
+            ),
+        )
+        parser.add_argument(
+            "--assign-keys",
+            action="store_true",
+            help=(
+                "Asignar claves TCU (orden natural) a granjas existentes cuyos "
+                "trackers están todos sin clave, si tcu_status ya responde."
+            ),
+        )
+
     def handle(self, *args, **options):
         client = get_client()
         mode = "MOCK" if client.is_mock else "REAL"
@@ -97,26 +126,44 @@ class Command(BaseCommand):
             name = project.get("name") or f"Proyecto {project_id}"
             label = f"'{name}' (proyecto {project_id})"
 
-            # Las granjas ya configuradas son sagradas: ni se consultan.
-            if Farm.objects.filter(upstream_project_id=project_id).exists():
+            # Las granjas ya configuradas son sagradas. Única excepción
+            # explícita: --assign-keys rellena claves TCU cuando TODAS están
+            # vacías (granjas creadas con --estimate) y los datos ya llegan.
+            farm = Farm.objects.filter(upstream_project_id=project_id).first()
+            if farm is not None:
                 existing += 1
-                self.stdout.write(f"  • {label}: ya existe — no se toca.")
+                if (
+                    options["assign_keys"]
+                    and farm.trackers.exists()
+                    and not farm.trackers.exclude(tcu_key="").exists()
+                ):
+                    self._assign_keys(client, farm, label)
+                else:
+                    self.stdout.write(f"  • {label}: ya existe — no se toca.")
                 continue
 
+            tcu_keys: list[str] | None = None
+            estimated = False
             try:
                 status = client.tcu_status(project_id)
             except UpstreamError as exc:
-                skipped += 1
-                self.stdout.write(self.style.WARNING(f"  ✗ {label}: sin datos de TCUs ({exc.detail}) — omitida."))
-                continue
-            tcus = status.get("tcus") or {}
-            if not tcus:
-                skipped += 1
-                self.stdout.write(self.style.WARNING(f"  ✗ {label}: sin TCUs reportadas — omitida."))
-                continue
-
-            # Claves string en orden natural ("2" antes que "10").
-            tcu_keys = sorted(tcus, key=lambda k: (len(k), k))
+                if options["estimate"]:
+                    tcu_keys = self._estimate_keys(client, project_id, label)
+                    estimated = tcu_keys is not None
+                if tcu_keys is None:
+                    skipped += 1
+                    self.stdout.write(
+                        self.style.WARNING(f"  ✗ {label}: sin datos de TCUs ({exc.detail}) — omitida.")
+                    )
+                    continue
+            else:
+                tcus = status.get("tcus") or {}
+                if not tcus:
+                    skipped += 1
+                    self.stdout.write(self.style.WARNING(f"  ✗ {label}: sin TCUs reportadas — omitida."))
+                    continue
+                # Claves string en orden natural ("2" antes que "10").
+                tcu_keys = sorted(tcus, key=lambda k: (len(k), k))
 
             try:
                 inverters = client.inverters(project_id)
@@ -143,14 +190,66 @@ class Command(BaseCommand):
 
             created += 1
             next_order += 1
+            suffix = " [ESTIMADA: trackers sin clave TCU]" if estimated else ""
             self.stdout.write(
                 self.style.SUCCESS(
                     f"  ✓ {label}: creada como '{farm.slug}' — "
                     f"{len(layout['trackers'])} trackers, {len(layout['inverters'])} inversores "
-                    f"(grilla {layout['grid']['rows']}×{layout['grid']['cols']})."
+                    f"(grilla {layout['grid']['rows']}×{layout['grid']['cols']}).{suffix}"
                 )
             )
 
         self.stdout.write(
             f"\nResumen: {created} creada(s), {existing} ya existía(n), {skipped} sin datos."
         )
+
+    def _estimate_keys(self, client, project_id, label) -> list[str] | None:
+        """Trackers estimados desde project_detail.panel_quantity, como claves
+        vacías (la identidad de cada TCU se desconoce hasta que haya datos).
+        Ratio medido contra granjas reales: ~110 páneles/tracker (La Paz
+        Verso 109.9, Paso Norte 109.8) — configurable por env."""
+        try:
+            detail = client.project_detail(project_id)
+        except UpstreamError as exc:
+            self.stdout.write(
+                self.style.WARNING(f"  ✗ {label}: sin project_detail para estimar ({exc.detail}).")
+            )
+            return None
+        # La API real devuelve panel_quantity a veces como string ("2196").
+        try:
+            panel_quantity = float(detail.get("panel_quantity") or 0)
+        except (TypeError, ValueError):
+            panel_quantity = 0
+        if panel_quantity <= 0:
+            return None
+        estimated = max(1, round(panel_quantity / settings.MONITORING_PANELS_PER_TRACKER))
+        self.stdout.write(
+            f"    → estimación: {panel_quantity} páneles / "
+            f"{settings.MONITORING_PANELS_PER_TRACKER:g} ≈ {estimated} trackers."
+        )
+        return [""] * estimated
+
+    def _assign_keys(self, client, farm, label):
+        """Rellena claves TCU vacías si tcu_status ya responde y coincide."""
+        try:
+            status = client.tcu_status(farm.upstream_project_id)
+        except UpstreamError as exc:
+            self.stdout.write(f"  • {label}: existe sin claves; TCUs aún sin datos ({exc.detail}).")
+            return
+        keys = sorted(status.get("tcus") or {}, key=lambda k: (len(k), k))
+        trackers = list(farm.trackers.order_by("row", "col"))
+        if not keys:
+            self.stdout.write(f"  • {label}: existe sin claves; la API no reporta TCUs aún.")
+            return
+        if len(keys) != len(trackers):
+            self.stdout.write(
+                self.style.WARNING(
+                    f"  ✗ {label}: la API reporta {len(keys)} TCUs pero la granja tiene "
+                    f"{len(trackers)} trackers — ajusta el layout en el editor y reintenta."
+                )
+            )
+            return
+        for tracker, key in zip(trackers, keys):
+            tracker.tcu_key = key
+        Tracker.objects.bulk_update(trackers, ["tcu_key"])
+        self.stdout.write(self.style.SUCCESS(f"  ✓ {label}: {len(keys)} claves TCU asignadas."))

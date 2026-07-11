@@ -163,6 +163,9 @@ MONITORING_TIMEOUT_READ = float(os.environ.get("MONITORING_TIMEOUT_READ", "8"))
 # Lectura para refrescos EN SEGUNDO PLANO (tcu_status puede tardar >20 s
 # cuando la API espera TCUs offline; el request del visor nunca espera esto).
 MONITORING_TIMEOUT_READ_BG = float(os.environ.get("MONITORING_TIMEOUT_READ_BG", "45"))
+# Páneles por tracker para sync_farms --estimate. Medido contra granjas
+# reales: La Paz Verso 2308/21=109.9, Paso Norte 2196/20=109.8.
+MONITORING_PANELS_PER_TRACKER = float(os.environ.get("MONITORING_PANELS_PER_TRACKER", "110"))
 
 # --- Integración con Solarview (iframe) ------------------------------------------
 # Orígenes autorizados a incrustar el visor en un <iframe>, separados por coma

@@ -9,6 +9,7 @@ from io import StringIO
 from django.core.management import call_command
 from django.test import TestCase, override_settings
 
+from farms.layout import sync_layout
 from farms.models import Farm
 
 
@@ -120,3 +121,97 @@ class SyncFarmsTests(TestCase):
             Farm.objects.order_by("upstream_project_id").values_list("display_order", flat=True)
         )
         self.assertEqual(orders, [1, 2])
+
+
+@override_settings(MONITORING_MOCK=True, MONITORING_MOCK_FAIL=["tcus"])
+class SyncFarmsEstimateTests(TestCase):
+    """--estimate: proyectos sin tcu_status se crean estimando por páneles."""
+
+    def test_estimate_creates_farm_without_keys(self):
+        out = StringIO()
+        call_command("sync_farms", "--estimate", stdout=out)
+        output = out.getvalue()
+        self.assertIn("ESTIMADA", output)
+        # Mock: panel_quantity=1800 → round(1800/110) = 16 trackers → 8×2.
+        farm = Farm.objects.get(upstream_project_id=1)
+        self.assertEqual(farm.trackers.count(), 16)
+        self.assertEqual((farm.rows, farm.cols), (8, 2))
+        # Ninguna clave asignada (identidad de TCUs desconocida).
+        self.assertEqual(farm.trackers.exclude(tcu_key="").count(), 0)
+        # Los inversores sí llegan (endpoint independiente de tcu_status).
+        self.assertEqual(farm.inverters.count(), 5)
+
+    def test_without_estimate_flag_nothing_is_created(self):
+        call_command("sync_farms", stdout=StringIO())
+        self.assertEqual(Farm.objects.count(), 0)
+
+
+@override_settings(MONITORING_MOCK=True, MONITORING_MOCK_FAIL=[])
+class SyncFarmsAssignKeysTests(TestCase):
+    """--assign-keys: rellena claves vacías cuando tcu_status ya responde."""
+
+    def _farm_without_keys(self, trackers_count):
+        farm = Farm.objects.create(
+            name="Estimada", slug="estimada", upstream_project_id=1,
+            rows=(trackers_count + 1) // 2, cols=2,
+        )
+        payload = {
+            "grid": {"rows": (trackers_count + 1) // 2, "cols": 2},
+            "default_panel_type": "2P",
+            "trackers": [
+                {"row": i // 2 + 1, "col": i % 2 + 1, "tcu_key": "", "panel_type": ""}
+                for i in range(trackers_count)
+            ],
+            "inverters": [],
+        }
+        sync_layout(farm, payload)
+        return farm
+
+    def test_assigns_keys_in_natural_order_when_counts_match(self):
+        farm = self._farm_without_keys(20)  # el mock reporta 20 TCUs
+        out = StringIO()
+        call_command("sync_farms", "--assign-keys", stdout=out)
+        self.assertIn("claves TCU asignadas", out.getvalue())
+        farm.refresh_from_db()
+        keys = list(farm.trackers.order_by("row", "col").values_list("tcu_key", flat=True))
+        self.assertEqual(keys[:3], ["1", "2", "3"])
+        self.assertEqual(keys[-1], "20")
+        self.assertEqual(set(keys), {str(i) for i in range(1, 21)})
+
+    def test_count_mismatch_reports_and_leaves_empty(self):
+        farm = self._farm_without_keys(16)  # 16 ≠ 20 del mock
+        out = StringIO()
+        call_command("sync_farms", "--assign-keys", stdout=out)
+        self.assertIn("ajusta el layout", out.getvalue())
+        self.assertEqual(farm.trackers.exclude(tcu_key="").count(), 0)
+
+    def test_farms_with_keys_are_untouched(self):
+        farm = self._farm_without_keys(20)
+        first = farm.trackers.order_by("row", "col").first()
+        first.tcu_key = "99"
+        first.save()
+        out = StringIO()
+        call_command("sync_farms", "--assign-keys", stdout=out)
+        self.assertIn("no se toca", out.getvalue())
+        first.refresh_from_db()
+        self.assertEqual(first.tcu_key, "99")
+
+    def test_estimate_tolerates_string_panel_quantity(self):
+        # La API real devuelve panel_quantity como string en algunos proyectos.
+        from unittest.mock import patch
+
+        from upstream.mock import MockMonitoringClient
+
+        class StringDetailClient(MockMonitoringClient):
+            def project_detail(self, project_id):
+                detail = super().project_detail(project_id)
+                detail["panel_quantity"] = str(detail["panel_quantity"])
+                return detail
+
+        with patch(
+            "farms.management.commands.sync_farms.get_client",
+            return_value=StringDetailClient(fail_sections=["tcus"]),
+        ):
+            call_command("sync_farms", "--estimate", stdout=StringIO())
+        farm = Farm.objects.get(upstream_project_id=1)
+        self.assertEqual(farm.trackers.count(), 16)
