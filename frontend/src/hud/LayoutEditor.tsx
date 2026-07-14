@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 
 import { AuthRequiredError, saveLayout } from "../api/client";
@@ -471,7 +471,7 @@ function RowCard({
                 title={cell ? E.removeCell : E.addCell}
                 onClick={() => onToggleCell(row, col)}
               >
-                {cell ? cell.tcuKey || "—" : E.emptyCell}
+                {cell ? `P${col} · ${cell.tcuKey || "—"}` : `P${col} +`}
               </button>
             );
           })}
@@ -507,6 +507,15 @@ function RowCard({
               <option value="1P">1P</option>
               <option value="2P">2P</option>
             </select>
+            {/* Quitar la posición, visible donde el usuario la busca */}
+            <button
+              type="button"
+              className="editor-cell-remove"
+              title={E.removeCell}
+              onClick={() => onToggleCell(row, col)}
+            >
+              ✕
+            </button>
           </div>
         );
       })}
@@ -526,6 +535,109 @@ function RowCard({
         )}
       </div>
     </section>
+  );
+}
+
+// --- dropdown propio -------------------------------------------------------------
+// El popup del <select> nativo lo pinta el OS: en Chromium/Wayland puede quedar
+// más largo que la ventana sin scroll alcanzable (opciones invisibles). Este
+// dropdown vive en el DOM del drawer, con max-height y scrollbar visibles.
+
+interface DropdownOption {
+  value: string;
+  label: string;
+  disabled?: boolean;
+}
+
+function EditorDropdown({
+  value,
+  buttonLabel,
+  options,
+  onSelect,
+  title,
+  className,
+}: {
+  value: string;
+  buttonLabel: string;
+  options: DropdownOption[];
+  onSelect: (value: string) => void;
+  title?: string;
+  className?: string;
+}) {
+  const [open, setOpen] = useState(false);
+  const rootRef = useRef<HTMLDivElement | null>(null);
+  const selectedRef = useRef<HTMLButtonElement | null>(null);
+
+  // Cierra al hacer click fuera o con Escape.
+  useEffect(() => {
+    if (!open) {
+      return;
+    }
+    const onPointerDown = (event: PointerEvent) => {
+      if (rootRef.current && !rootRef.current.contains(event.target as Node)) {
+        setOpen(false);
+      }
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setOpen(false);
+      }
+    };
+    document.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [open]);
+
+  // Al abrir, muestra la opción activa dentro del área scrolleable.
+  useEffect(() => {
+    if (open) {
+      selectedRef.current?.scrollIntoView({ block: "nearest" });
+    }
+  }, [open]);
+
+  return (
+    <div className={`editor-dd${className ? ` ${className}` : ""}`} ref={rootRef}>
+      <button
+        type="button"
+        className="editor-dd-btn"
+        title={title}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        onClick={() => setOpen((current) => !current)}
+      >
+        <span className="editor-dd-btn-label">{buttonLabel}</span>
+        <span className="editor-dd-caret" aria-hidden>
+          ▾
+        </span>
+      </button>
+      {open && (
+        <div className="editor-dd-panel" role="listbox">
+          {options.map((option) => {
+            const selected = option.value === value;
+            return (
+              <button
+                key={option.value}
+                type="button"
+                role="option"
+                aria-selected={selected}
+                ref={selected ? selectedRef : undefined}
+                className={`editor-dd-option${selected ? " editor-dd-option-selected" : ""}`}
+                disabled={option.disabled}
+                onClick={() => {
+                  onSelect(option.value);
+                  setOpen(false);
+                }}
+              >
+                {option.label}
+              </button>
+            );
+          })}
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -555,26 +667,31 @@ function TcuPicker({
       />
     );
   }
-  const known = tcu.keys.some((option) => option.key === cell.tcuKey);
+  const known = tcu.keys.find((option) => option.key === cell.tcuKey);
+  const ddOptions: DropdownOption[] = [
+    { value: "", label: E.tcuUnassigned },
+    ...(cell.tcuKey !== "" && !known ? [{ value: cell.tcuKey, label: cell.tcuKey }] : []),
+    ...tcu.keys.map((option) => ({
+      value: option.key,
+      label: `${option.key} · ${option.status}`,
+      disabled: usedTcuKeys.has(option.key) && option.key !== cell.tcuKey,
+    })),
+  ];
+  const buttonLabel =
+    cell.tcuKey === ""
+      ? E.tcuUnassigned
+      : known
+        ? `${known.key} · ${known.status}`
+        : cell.tcuKey;
   return (
-    <select
+    <EditorDropdown
       className="editor-select-tcu"
       title={E.tcuLabel}
       value={cell.tcuKey}
-      onChange={(event) => onChange(event.target.value)}
-    >
-      <option value="">{E.tcuUnassigned}</option>
-      {cell.tcuKey !== "" && !known && <option value={cell.tcuKey}>{cell.tcuKey}</option>}
-      {tcu.keys.map((option) => (
-        <option
-          key={option.key}
-          value={option.key}
-          disabled={usedTcuKeys.has(option.key) && option.key !== cell.tcuKey}
-        >
-          {option.key} · {option.status}
-        </option>
-      ))}
-    </select>
+      buttonLabel={buttonLabel}
+      options={ddOptions}
+      onSelect={onChange}
+    />
   );
 }
 
@@ -612,13 +729,34 @@ function InverterPicker({
       />
     );
   }
-  const known = opts.items.some((item) => item.id === inverter.upstreamId);
+  const known = opts.items.find((item) => item.id === inverter.upstreamId);
+  const ddOptions: DropdownOption[] = [
+    { value: "", label: E.inverterUnlinked },
+    ...(inverter.upstreamId !== null && !known
+      ? [
+          {
+            value: String(inverter.upstreamId),
+            label: inverter.name || `#${inverter.upstreamId}`,
+          },
+        ]
+      : []),
+    ...opts.items.map((item) => ({
+      value: String(item.id),
+      label: item.dev_name,
+      disabled: usedInverterIds.has(item.id) && item.id !== inverter.upstreamId,
+    })),
+  ];
+  const buttonLabel =
+    inverter.upstreamId === null
+      ? E.inverterUnlinked
+      : (known?.dev_name ?? (inverter.name || `#${inverter.upstreamId}`));
   return (
-    <select
+    <EditorDropdown
       className="editor-select-inverter"
-      value={inverter.upstreamId ?? ""}
-      onChange={(event) => {
-        const raw = event.target.value;
+      value={inverter.upstreamId === null ? "" : String(inverter.upstreamId)}
+      buttonLabel={buttonLabel}
+      options={ddOptions}
+      onSelect={(raw) => {
         if (raw === "") {
           onChange({ upstreamId: null });
           return;
@@ -628,22 +766,6 @@ function InverterPicker({
         // Al enlazar desde la lista, el nombre visible sigue al dev_name upstream.
         onChange({ upstreamId: id, name: item?.dev_name ?? inverter.name });
       }}
-    >
-      <option value="">{E.inverterUnlinked}</option>
-      {inverter.upstreamId !== null && !known && (
-        <option value={inverter.upstreamId}>
-          {inverter.name || `#${inverter.upstreamId}`}
-        </option>
-      )}
-      {opts.items.map((item) => (
-        <option
-          key={item.id}
-          value={item.id}
-          disabled={usedInverterIds.has(item.id) && item.id !== inverter.upstreamId}
-        >
-          {item.dev_name}
-        </option>
-      ))}
-    </select>
+    />
   );
 }

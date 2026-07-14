@@ -32,16 +32,17 @@ const SUN_SCALE = 135; // núcleo ≈ 5° aparentes: estilizado para que se VEA
 
 /**
  * Sol en su posición "real" según la hora local (Bogotá para los operadores):
- * amanece por el ESTE (+X, el mismo lado hacia el que miran los paneles en la
- * mañana — coherente con los ángulos de las TCUs), culmina cerca del cenit
- * (Colombia es casi ecuatorial) y se pone por el OESTE (−X). El disco solar
- * lo dibuja el shader de <Sky>, así que el sol es visible en el cielo.
+ * amanece por el ESTE (−X en la escena espejada — ver ANGLE_SIGN en
+ * constants.ts —, el mismo lado hacia el que miran los paneles en la mañana,
+ * coherente con los ángulos de las TCUs), culmina cerca del cenit (Colombia
+ * es casi ecuatorial) y se pone por el OESTE (+X). El disco solar lo dibuja
+ * el shader de <Sky>, así que el sol es visible en el cielo.
  *
  * Es una aproximación estética (no efemérides): suficiente para que el sol y
  * los trackers "cuenten la misma historia" a lo largo del día.
  */
 
-const EAST: [number, number, number] = [1, 0, 0];
+const EAST: [number, number, number] = [-1, 0, 0]; // escena espejada (ver constants.ts)
 const SOUTH_TILT = 0.32; // sesgo del arco solar hacia +Z (estética + sombras)
 const MAX_ELEVATION = 0.85; // 1.0 = cenit exacto; un poco menos da mejores sombras
 

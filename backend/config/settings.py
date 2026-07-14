@@ -40,6 +40,15 @@ DEBUG = env_bool("DJANGO_DEBUG", default=True)
 
 ALLOWED_HOSTS = env_list("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1")
 
+# Orígenes confiables para el chequeo de Origin del CSRF (Django 4+). En dev el
+# SPA corre en el dev server de Vite (:5173) y proxea /api hacia :8000: el
+# browser manda Origin: http://localhost:5173, que no coincide con el Host y
+# Django lo rechazaría con 403 "Origin checking failed".
+CSRF_TRUSTED_ORIGINS = env_list(
+    "CSRF_TRUSTED_ORIGINS",
+    "http://localhost:5173,http://127.0.0.1:5173" if DEBUG else "",
+)
+
 # --- Apps / middleware ------------------------------------------------------
 
 INSTALLED_APPS = [

@@ -181,6 +181,21 @@ body {
 
 /* --- leyenda (abajo, izquierda) --- */
 
+.editor-cell-remove {
+  border: none;
+  background: transparent;
+  color: #f87171;
+  font-size: 0.85rem;
+  font-weight: 700;
+  cursor: pointer;
+  padding: 0 0.3rem;
+  line-height: 1;
+}
+
+.editor-cell-remove:hover {
+  color: #ef4444;
+}
+
 .hud-legend {
   position: absolute;
   bottom: 0.75rem;
@@ -600,6 +615,104 @@ body {
 .editor-select-tcu,
 .editor-input-tcu {
   flex: 1;
+}
+
+/* dropdown propio (reemplaza al <select> nativo: su popup lo pinta el OS y en
+   Chromium/Wayland puede quedar sin scroll alcanzable) */
+
+.editor-dd {
+  position: relative;
+  min-width: 0;
+}
+
+.editor-dd-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.3rem;
+  width: 100%;
+  background: #0f1a2b;
+  border: 1px solid #26374d;
+  color: #e5e7eb;
+  border-radius: 6px;
+  padding: 0.22rem 0.35rem;
+  font-size: 0.75rem;
+  font-family: inherit;
+  cursor: pointer;
+  text-align: left;
+}
+
+.editor-dd-btn:focus {
+  outline: none;
+  border-color: #3b82f6;
+}
+
+.editor-dd-btn-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.editor-dd-caret {
+  flex: none;
+  color: #64748b;
+  font-size: 0.6rem;
+}
+
+.editor-dd-panel {
+  position: absolute;
+  top: calc(100% + 2px);
+  left: 0;
+  right: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  max-height: 230px;
+  overflow-y: auto;
+  background: #0f1a2b;
+  border: 1px solid #3b82f6;
+  border-radius: 6px;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.55);
+  scrollbar-width: thin;
+  scrollbar-color: #3b82f6 #0f1a2b;
+}
+
+.editor-dd-panel::-webkit-scrollbar {
+  width: 8px;
+}
+
+.editor-dd-panel::-webkit-scrollbar-thumb {
+  background: #3b82f6;
+  border-radius: 4px;
+}
+
+.editor-dd-option {
+  flex: none; /* sin esto, la columna flex aplasta las opciones dentro del max-height */
+  background: none;
+  border: none;
+  color: #e5e7eb;
+  font-size: 0.75rem;
+  font-family: inherit;
+  text-align: left;
+  padding: 0.28rem 0.45rem;
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.editor-dd-option:hover:not(:disabled) {
+  background: rgba(59, 130, 246, 0.25);
+}
+
+.editor-dd-option-selected {
+  background: rgba(29, 78, 216, 0.35);
+  font-weight: 700;
+}
+
+.editor-dd-option:disabled {
+  color: #475569;
+  cursor: not-allowed;
 }
 
 /* inversor por fila */

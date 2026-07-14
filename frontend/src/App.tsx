@@ -86,7 +86,10 @@ export default function App() {
   );
 
   return (
-    <div className="app">
+    // Sin menú contextual nativo en todo el visor: el click derecho es
+    // desplazar la cámara; si los controles pierden su listener (p. ej. tras
+    // perder el contexto WebGL) el menú del browser no debe aparecer.
+    <div className="app" onContextMenu={(event) => event.preventDefault()}>
       <Hud farms={farms} live={live} />
 
       <HoverTooltip live={live} />

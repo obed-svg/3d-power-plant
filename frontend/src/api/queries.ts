@@ -39,7 +39,11 @@ export function useLive(slug: string | null, pollSeconds: number | undefined) {
     enabled: slug !== null,
     // Cadencia controlada por el servidor (/api/farms/ → poll_seconds).
     refetchInterval: (pollSeconds ?? 30) * 1000,
-    refetchIntervalInBackground: false,
+    // Visor tipo dashboard: sigue poleando aunque la pestaña pierda el foco.
+    // Con false quedaba congelado: en Brave/Wayland los eventos de foco no
+    // siempre disparan el refetch al volver y exigía recargar la página.
+    refetchIntervalInBackground: true,
+    refetchOnWindowFocus: "always",
     retry: 1,
   });
 }

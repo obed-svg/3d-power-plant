@@ -7,6 +7,7 @@ servidor SIEMPRE responde el estado canónico resultante: el JS del editor es
 tonto y re-renderiza lo que reciba.
 """
 
+from django.conf import settings
 from django.db import transaction
 
 from upstream.client import get_client
@@ -61,7 +62,12 @@ def upstream_layout_options(project_id: int) -> dict:
     client = get_client()
 
     try:
-        status = client.tcu_status(project_id)
+        # Timeout largo (el de background): con TCUs offline en campo la API
+        # tarda >20 s (medido: 21 s en La Paz Verso) y con el timeout normal
+        # el editor caía SIEMPRE a entrada manual en esas granjas.
+        status = client.tcu_status(
+            project_id, read_timeout=settings.MONITORING_TIMEOUT_READ_BG
+        )
         keys = [
             {"key": key, "status": value.get("status", "")}
             for key, value in sorted(
