@@ -103,6 +103,70 @@ function parseBounded(raw: string, min: number, max: number): number | null {
   return Math.min(max, Math.max(min, Math.round(value)));
 }
 
+/**
+ * Campo numérico de dimensión (filas / posiciones) con edición libre.
+ *
+ * El input mantiene su propio texto mientras se edita —permite vaciarlo y
+ * teclear valores intermedios como "2" camino a "26"— y solo confirma el
+ * número (recortado a [min, max]) al salir del campo o con Enter. Atarlo
+ * directo a `value` haría que cada tecla recorte y, al reducir, dispare la
+ * confirmación de poda a media escritura.
+ */
+function DimensionInput({
+  label,
+  value,
+  min,
+  max,
+  onCommit,
+}: {
+  label: string;
+  value: number;
+  min: number;
+  max: number;
+  onCommit: (next: number) => void;
+}) {
+  const [text, setText] = useState(String(value));
+  const [editing, setEditing] = useState(false);
+
+  // Fuera de edición el campo refleja el valor canónico (tras podar o guardar).
+  useEffect(() => {
+    if (!editing) {
+      setText(String(value));
+    }
+  }, [value, editing]);
+
+  const commit = () => {
+    setEditing(false);
+    const parsed = parseBounded(text, min, max);
+    if (parsed === null) {
+      setText(String(value)); // vacío / no numérico: descarta la edición
+      return;
+    }
+    setText(String(parsed));
+    onCommit(parsed);
+  };
+
+  return (
+    <label className="editor-field">
+      <span>{label}</span>
+      <input
+        type="number"
+        min={min}
+        max={max}
+        value={text}
+        onFocus={() => setEditing(true)}
+        onChange={(event) => setText(event.target.value)}
+        onBlur={commit}
+        onKeyDown={(event) => {
+          if (event.key === "Enter") {
+            event.currentTarget.blur();
+          }
+        }}
+      />
+    </label>
+  );
+}
+
 type SaveState =
   | { kind: "idle" }
   | { kind: "saved" }
@@ -321,36 +385,20 @@ function EditorPanel({ slug }: { slug: string }) {
       ) : (
         <>
           <div className="editor-grid">
-            <label className="editor-field">
-              <span>{E.rows}</span>
-              <input
-                type="number"
-                min={1}
-                max={MAX_ROWS}
-                value={draft.rows}
-                onChange={(event) => {
-                  const value = parseBounded(event.target.value, 1, MAX_ROWS);
-                  if (value !== null) {
-                    changeRows(value);
-                  }
-                }}
-              />
-            </label>
-            <label className="editor-field">
-              <span>{E.cols}</span>
-              <input
-                type="number"
-                min={1}
-                max={MAX_COLS}
-                value={draft.cols}
-                onChange={(event) => {
-                  const value = parseBounded(event.target.value, 1, MAX_COLS);
-                  if (value !== null) {
-                    changeCols(value);
-                  }
-                }}
-              />
-            </label>
+            <DimensionInput
+              label={E.rows}
+              value={draft.rows}
+              min={1}
+              max={MAX_ROWS}
+              onCommit={changeRows}
+            />
+            <DimensionInput
+              label={E.cols}
+              value={draft.cols}
+              min={1}
+              max={MAX_COLS}
+              onCommit={changeCols}
+            />
             <label className="editor-field">
               <span>{E.defaultPanel}</span>
               <select

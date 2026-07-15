@@ -95,6 +95,44 @@ Valida todo de un tiro:
 .venv/bin/python manage.py check_upstream --project-id <id>
 ```
 
+### Dar de alta todas las granjas desde la API
+
+Con las credenciales puestas, la base de datos aún está vacía (o solo tiene la
+demo `La Vaquería`, que es el proyecto `1` y **no existe en la API real** — por
+eso muestra "Sin datos de TCUs"). El visor solo lista las granjas que hay en la
+DB, así que el paso obligatorio en cada PC nuevo es sincronizarlas:
+
+```bash
+.venv/bin/python manage.py sync_farms --estimate --assign-keys
+```
+
+Esto crea **una granja por cada proyecto minigranja de la API** con un layout
+por defecto (2 posiciones por fila, inversores equiespaciados) que luego se
+afina en el editor del visor o en `/admin/farms/farm/`. Es idempotente y no
+destructivo:
+
+- Las granjas que **ya existen** (mismo `upstream_project_id`) **no se tocan**:
+  tu configuración manual es sagrada.
+- `--estimate`: para proyectos cuyo `tcu_status` no responde (comunicaciones
+  caídas en campo), estima la cantidad de trackers desde `panel_quantity`
+  (~110 páneles/tracker) y crea la granja con trackers **sin clave TCU**
+  (grises en el visor hasta que vuelvan los datos).
+- `--assign-keys`: a las granjas creadas con `--estimate` cuyos trackers siguen
+  todos sin clave, si `tcu_status` ya responde y la cantidad coincide, les
+  asigna las claves TCU en orden natural. Solo rellena vacíos; jamás
+  sobreescribe.
+
+Vuelve a correrlo cuando quieras: da de alta proyectos nuevos y termina de
+asignar claves a las estimadas a medida que la API las va reportando.
+
+```bash
+.venv/bin/python manage.py sync_farms --assign-keys   # solo rellenar claves
+```
+
+Los proyectos sin TCUs (p. ej. HTTP 404) se reportan y se omiten — no son un
+fallo del comando. Después de sincronizar, **recarga el front** (`F5`): el
+selector de granjas ya mostrará todos los proyectos.
+
 ## Producción (un solo despliegue Django)
 
 ```bash
